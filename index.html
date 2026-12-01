@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viskoelastizitäts-Simulator (2K-PU) – DMTA, Arrhenius-TTS, Prony-Reihen &amp; 1D-Zugkurve</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <script>
+    try {
+      if (localStorage.getItem('dmta-theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script defer src="vendor/plotly-basic.min.js"></script>
+  <script defer src="js/viscoelastic.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-badge" aria-hidden="true">E*</div>
+      <div>
+        <h1>Viskoelastizitäts-Simulator (2K-PU)</h1>
+        <p class="header-subtitle">Von der DMTA über Arrhenius-TTS &amp; Prony-Reihen bis zur 1D-Spannungs-Dehnungs-Kurve</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <label class="preset-label" for="preset-select">
+        <span>Preset:</span>
+        <select id="preset-select" title="Typische 2K-PU-Materialvoreinstellungen">
+          <option value="standard" selected>2K-PU kreidegefüllt (Standard)</option>
+          <option value="soft">2K-PU weich-elastisch (Kreide mittel)</option>
+          <option value="stiff">2K-PU hochgefüllt / struktursteif</option>
+        </select>
+        <a class="doc-badge" href="docs.html#ch2-2kpu" target="_blank" rel="noopener noreferrer" title="Kapitel 2: Polymerphysik kreidegefüllter 2K-PU-Systeme (neuer Tab)">?</a>
+      </label>
+      <a class="btn btn-outline" href="docs.html" target="_blank" rel="noopener noreferrer" title="Vollständige materialwissenschaftliche Dokumentation im neuen Tab öffnen">
+        Doku &amp; Theorie &#8599;
+      </a>
+      <button type="button" id="btn-theme-toggle" class="btn btn-outline btn-theme" aria-pressed="false" title="Zwischen hellem und dunklem Design wechseln">
+        <span id="theme-icon" aria-hidden="true">&#9790;</span>
+        <span id="theme-label">Dunkel</span>
+      </button>
+      <button type="button" id="btn-reset" class="btn btn-secondary" title="Alle Parameter auf Standardwerte zurücksetzen">
+        Zurücksetzen
+      </button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <!-- Left Control Sidebar -->
+    <aside class="sidebar" aria-label="Eingabeparameter">
+      <div id="validation-banner" class="banner banner-hidden" role="status" aria-live="polite"></div>
+
+      <!-- Section 1: Material & Temperature -->
+      <section class="control-card">
+        <div class="section-heading-row">
+          <h2>Temperatur- &amp; Modulparameter</h2>
+          <a class="doc-badge" href="docs.html#user-inputs-map" target="_blank" rel="noopener noreferrer" title="Wo sich jede Usereingabe in den Formeln wiederfindet (neuer Tab)">?</a>
+        </div>
+
+        <div class="input-group">
+          <div class="input-label-row">
+            <label for="inp-t-start">T<sub>Anfang</sub> (kalt)</label>
+            <div class="num-unit">
+              <input type="number" id="inp-t-start" value="-60" min="-150" max="100" step="1" />
+              <span class="unit">°C</span>
+            </div>
+          </div>
+          <input type="range" id="rng-t-start" value="-60" min="-120" max="40" step="1" aria-label="T_Anfang Slider" />
+        </div>
+
+        <div class="input-group">
+          <div class="input-label-row">
+            <label for="inp-e-start">E'<sub>Anfang</sub> (glasartig)</label>
+            <div class="num-unit">
+              <input type="number" id="inp-e-start" value="3200" min="10" max="50000" step="10" />
+              <span class="unit">MPa</span>
+            </div>
+          </div>
+          <input type="range" id="rng-e-start" value="3200" min="500" max="8000" step="50" aria-label="E'_Anfang Slider" />
+        </div>
+
+        <div class="input-group">
+          <div class="input-label-row">
+            <label for="inp-t-end">T<sub>Ende</sub> (warm)</label>
+            <div class="num-unit">
+              <input type="number" id="inp-t-end" value="120" min="-50" max="300" step="1" />
+              <span class="unit">°C</span>
+            </div>
+          </div>
+          <input type="range" id="rng-t-end" value="120" min="20" max="220" step="1" aria-label="T_Ende Slider" />
+        </div>
+
+        <div class="input-group">
+          <div class="input-label-row">
+            <label for="inp-e-end">E'<sub>Ende</sub> (gummielastisch)</label>
+            <div class="num-unit">
+              <input type="number" id="inp-e-end" value="45" min="0.1" max="5000" step="1" />
+              <span class="unit">MPa</span>
+            </div>
+          </div>
+          <input type="range" id="rng-e-end" value="45" min="2" max="500" step="1" aria-label="E'_Ende Slider" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="input-group">
+          <div class="input-label-row">
+            <label for="inp-tg-max">T<sub>g,max</sub> (tan &delta; @ 1 Hz) <a class="doc-inline" href="docs.html#ch2-2kpu" target="_blank" rel="noopener noreferrer" title="Kapitel 2: Glasübergang Tg (neuer Tab)">?</a></label>
+            <div class="num-unit">
+              <input type="number" id="inp-tg-max" value="20" min="-100" max="200" step="0.5" />
+              <span class="unit">°C</span>
+            </div>
+          </div>
+          <input type="range" id="rng-tg-max" value="20" min="-50" max="120" step="1" aria-label="Tg_max Slider" />
+        </div>
+
+        <div class="input-group">
+          <div class="input-label-row">
+            <label for="inp-tg-width">T<sub>g,Breite</sub> (FWHM) <a class="doc-inline" href="docs.html#ch5-calibration" target="_blank" rel="noopener noreferrer" title="Kapitel 5: FWHM-Kalibrierung (neuer Tab)">?</a></label>
+            <div class="num-unit">
+              <input type="number" id="inp-tg-width" value="35" min="5" max="150" step="0.5" />
+              <span class="unit">°C</span>
+            </div>
+          </div>
+          <input type="range" id="rng-tg-width" value="35" min="10" max="90" step="1" aria-label="Tg_Breite Slider" />
+        </div>
+      </section>
+
+      <!-- Section 2: Arrhenius Shift & Frequencies -->
+      <section class="control-card">
+        <div class="section-heading-row">
+          <h2>Arrhenius-Shift &amp; Frequenzen</h2>
+          <a class="doc-badge" href="docs.html#ch4-arrhenius" target="_blank" rel="noopener noreferrer" title="Kapitel 4: Time-Temperature Superposition &amp; Arrhenius-Shift (neuer Tab)">?</a>
+        </div>
+
+        <div class="input-group">
+          <div class="input-label-row">
+            <label for="inp-ea">Aktivierungsenergie E<sub>a</sub></label>
+            <div class="num-unit">
+              <input type="number" id="inp-ea" value="220" min="30" max="800" step="5" />
+              <span class="unit">kJ/mol</span>
+            </div>
+          </div>
+          <input type="range" id="rng-ea" value="220" min="80" max="450" step="5" aria-label="Aktivierungsenergie Slider" />
+        </div>
+
+        <div class="input-group">
+          <div class="input-label-row">
+            <label for="inp-t-ref">Referenztemperatur T<sub>ref</sub></label>
+            <div class="num-unit">
+              <input type="number" id="inp-t-ref" value="23" min="-100" max="200" step="0.5" />
+              <span class="unit">°C</span>
+            </div>
+          </div>
+          <input type="range" id="rng-t-ref" value="23" min="-40" max="100" step="1" aria-label="Referenztemperatur Slider" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="freq-header">
+          <span class="freq-title">Frequenzen (1–50 Hz)</span>
+          <div class="freq-quick-btns">
+            <button type="button" id="btn-freq-all" class="btn-link">Alle</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" id="btn-freq-lab5" class="btn-link" title="Typische 5 Labor-Frequenzen aktivieren (1, 2, 5, 10, 50 Hz)">5 Labor</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" id="btn-freq-one" class="btn-link" title="Nur 1 Hz aktivieren">1 Hz</button>
+          </div>
+        </div>
+
+        <div class="freq-grid" id="freq-grid">
+          <!-- 6 frequency slots injected by JS -->
+        </div>
+      </section>
+
+      <!-- Section 3: Collapsible Advanced Settings -->
+      <details class="control-card advanced-card" id="advanced-details">
+        <summary class="advanced-summary">
+          <span>&#9881; Erweitert</span>
+          <span class="advanced-toggle-pill"><span id="adv-toggle-label">Aufklappen</span> <span class="chevron" aria-hidden="true">&#9662;</span></span>
+        </summary>
+        <div class="advanced-body">
+          <div class="input-group">
+            <div class="input-label-row">
+              <label for="inp-beta">Asymmetrie &beta; (HN) <a class="doc-inline" href="docs.html#ch3-hn" target="_blank" rel="noopener noreferrer" title="Kapitel 3: Havriliak-Negami-Modell (neuer Tab)">?</a></label>
+              <div class="num-unit">
+                <input type="number" id="inp-beta" value="0.55" min="0.25" max="1.00" step="0.05" />
+                <span class="unit">-</span>
+              </div>
+            </div>
+            <input type="range" id="rng-beta" value="0.55" min="0.25" max="1.00" step="0.01" aria-label="Asymmetrie Beta Slider" />
+            <small class="hint-text">Typisch für kreidegefülltes 2K-PU: 0,45 – 0,65</small>
+          </div>
+
+          <div class="input-group">
+            <div class="input-label-row">
+              <label for="inp-sec-damping">Nebendämpfung (&beta;- &amp; Langzeit) <a class="doc-inline" href="docs.html#ch3-hn" target="_blank" rel="noopener noreferrer" title="Kapitel 3: Glasartige β-Relaxation &amp; Füllstoff-Dämpfung (neuer Tab)">?</a></label>
+              <div class="num-unit">
+                <input type="number" id="inp-sec-damping" value="1.0" min="0" max="2.0" step="0.1" />
+                <span class="unit">&times;</span>
+              </div>
+            </div>
+            <input type="range" id="rng-sec-damping" value="1.0" min="0" max="2.0" step="0.05" aria-label="Nebendämpfung Slider" />
+            <small class="hint-text">1,0 = realistisches 2K-PU; 0 = reines 1-Moden-HN</small>
+          </div>
+
+          <div class="input-group">
+            <div class="input-label-row">
+              <label for="inp-n-prony">Anzahl Prony-Paare N <a class="doc-inline" href="docs.html#ch6-prony" target="_blank" rel="noopener noreferrer" title="Kapitel 6: Prony-Reihe &amp; NNLS (neuer Tab)">?</a></label>
+              <div class="num-unit">
+                <input type="number" id="inp-n-prony" value="24" min="10" max="40" step="1" />
+                <span class="unit">Paare</span>
+              </div>
+            </div>
+            <input type="range" id="rng-n-prony" value="24" min="12" max="36" step="1" aria-label="Prony Anzahl Slider" />
+          </div>
+
+          <div class="input-group">
+            <div class="input-label-row">
+              <label for="inp-max-log-tau">Max. &tau;<sub>max</sub> (Langzeit) <a class="doc-inline" href="docs.html#ch6-prony" target="_blank" rel="noopener noreferrer" title="Kapitel 6.3: Langzeit-Prony-Spektrum bis 10^10 s (neuer Tab)">?</a></label>
+              <div class="num-unit">
+                <input type="number" id="inp-max-log-tau" value="10" min="3" max="14" step="1" />
+                <span class="unit">10^x s</span>
+              </div>
+            </div>
+            <input type="range" id="rng-max-log-tau" value="10" min="4" max="12" step="1" aria-label="Maximale Relaxationszeit Slider" />
+            <small class="hint-text">Standard: 10<sup>10</sup> s für Langzeit-Relaxation / FEA</small>
+          </div>
+
+          <div class="input-group">
+            <div class="input-label-row">
+              <label for="inp-noise">Messrauschen <a class="doc-inline" href="docs.html#ch7-noise" target="_blank" rel="noopener noreferrer" title="Kapitel 7: Box-Muller Rauschmodell (neuer Tab)">?</a></label>
+              <div class="num-unit">
+                <input type="number" id="inp-noise" value="0" min="0" max="5" step="0.2" />
+                <span class="unit">%</span>
+              </div>
+            </div>
+            <div class="noise-row">
+              <input type="range" id="rng-noise" value="0" min="0" max="5" step="0.1" aria-label="Messrauschen Slider" />
+              <button type="button" id="btn-reseed" class="btn btn-xs" title="Neuen Zufalls-Seed für Messrauschen erzeugen">Neu</button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <div class="input-label-row">
+              <label for="inp-n-points">Temperatur-Stützstellen</label>
+              <div class="num-unit">
+                <input type="number" id="inp-n-points" value="200" min="60" max="500" step="10" />
+                <span class="unit">Pkt.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-log-y" checked />
+            <span>Logarithmische Y-Achse für E', E'' &amp; E(t)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-show-prony-fit" checked />
+            <span>Prony-Approximation in Abbildung 2 überlagern</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-show-shifted-sweeps" />
+            <span>Geshiftete Einzelfrequenzen in Abb. 2 anzeigen</span>
+          </label>
+        </div>
+      </details>
+    </aside>
+
+    <!-- Main Dashboard Area -->
+    <main class="main-content">
+      <!-- Tabbed Workspace directly below Header -->
+      <section class="workspace-tabs" aria-label="Diagramm- und Tabellen-Ansichten">
+        <div class="tab-bar" role="tablist" aria-label="Ansichten wechseln">
+          <button type="button" class="tab-btn active" role="tab" id="tab-fig1" aria-selected="true" aria-controls="panel-fig1" data-tab="fig1">
+            Abb. 1: DMTA (Temperatur)
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-fig2" aria-selected="false" aria-controls="panel-fig2" data-tab="fig2">
+            Abb. 2: Masterkurve (Frequenz)
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-fig3" aria-selected="false" aria-controls="panel-fig3" data-tab="fig3">
+            Abb. 3: Masterkurve (Zeit)
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-prony" aria-selected="false" aria-controls="panel-prony" data-tab="prony">
+            Prony-Parameter
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-fig4" aria-selected="false" aria-controls="panel-fig4" data-tab="fig4">
+            Abb. 4: Spannung–Dehnung
+          </button>
+        </div>
+
+        <!-- Tab Panel 1: Figure 1 (Temperature Domain) -->
+        <section class="chart-card tab-panel active" id="panel-fig1" role="tabpanel" aria-labelledby="tab-fig1">
+          <div class="card-header">
+            <div>
+              <h2>Abbildung 1: DMTA über Temperatur</h2>
+              <p class="card-subtitle" id="sub-fig1">Speichermodul E', Verlustmodul E'' &amp; tan &delta; (Sekundärachse) mit Arrhenius-Frequenzverschiebung</p>
+            </div>
+            <div class="card-toolbar">
+              <a class="doc-pill" href="docs.html#ch1-dmta" target="_blank" rel="noopener noreferrer" title="Kapitel 1: DMTA-Grundlagen im neuen Tab öffnen">Theorie: DMTA &#8599;</a>
+              <div class="curve-toggles" role="group" aria-label="Kurven ein-/ausblenden">
+                <button type="button" class="pill-toggle active" data-curve="ePrime" title="Speichermodul E' ein-/ausblenden">E'</button>
+                <button type="button" class="pill-toggle active" data-curve="eDoublePrime" title="Verlustmodul E'' ein-/ausblenden">E''</button>
+                <button type="button" class="pill-toggle active" data-curve="tanDelta" title="Verlustfaktor tan δ ein-/ausblenden">tan &delta;</button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-csv-fig1">CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-png-fig1">PNG</button>
+            </div>
+          </div>
+          <div id="plot-temp" class="plot-container plot-tab-main"></div>
+        </section>
+
+        <!-- Tab Panel 2: Figure 2 (Frequency-Domain Master Curve + Arrhenius-Plot Sub-View) -->
+        <section class="chart-card tab-panel" id="panel-fig2" role="tabpanel" aria-labelledby="tab-fig2" hidden>
+          <div class="card-header">
+            <div>
+              <h2 id="title-fig2">Abbildung 2: Masterkurve (Frequenzdomäne)</h2>
+              <p class="card-subtitle" id="sub-fig2">E', E'' &amp; tan &delta; über geshifteter Frequenz f·a<sub>T</sub> bei T<sub>ref</sub> = 23 °C</p>
+            </div>
+            <div class="card-toolbar">
+              <div class="curve-toggles subview-toggles" role="group" aria-label="Unteransicht in Abbildung 2 wechseln">
+                <button type="button" class="pill-toggle subview-btn active" data-fig2-view="master" title="Frequenz-Masterkurve anzeigen">Masterkurve</button>
+                <button type="button" class="pill-toggle subview-btn" data-fig2-view="arrhenius" title="Arrhenius-Plot (ln f über 1000/Tg,K) zur Ea-Rückrechnung aus den tan δ-Maxima">Arrhenius-Plot (E<sub>a</sub>)</button>
+              </div>
+              <a class="doc-pill" id="link-doc-fig2" href="docs.html#ch4-arrhenius" target="_blank" rel="noopener noreferrer" title="Kapitel 4: TTS &amp; Arrhenius-Masterkurve im neuen Tab öffnen">Theorie: TTS &#8599;</a>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-csv-fig2">CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-png-fig2">PNG</button>
+            </div>
+          </div>
+
+          <!-- Sub-view A: Master Curve -->
+          <div id="plot-master-freq" class="plot-container plot-tab-main"></div>
+
+          <!-- Sub-view B: Arrhenius Plot (Ea back-calculation from tan delta maxima) -->
+          <div id="fig2-arrhenius-view" class="arrhenius-view" hidden>
+            <div class="arrhenius-bar" id="arrhenius-meta-bar">
+              <!-- Populated dynamically by JS -->
+            </div>
+            <div id="arrhenius-empty" class="arrhenius-empty" hidden>
+              <p><strong>Mindestens 2 Frequenzen erforderlich:</strong> Für die Bestimmung von E<sub>a</sub> aus dem Arrhenius-Plot (ln f über 1000/T<sub>g,K</sub>) werden mehrere tan &delta;-Maxima bei verschiedenen Frequenzen benötigt.</p>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-arrhenius-enable-lab5">5 Labor-Frequenzen aktivieren (1, 2, 5, 10, 50 Hz)</button>
+            </div>
+            <div id="arrhenius-grid" class="arrhenius-grid">
+              <div id="plot-arrhenius" class="plot-container plot-tab-sub"></div>
+              <div class="arrhenius-table-wrap">
+                <h3 class="arrhenius-table-title">Extrahierte tan &delta;-Maxima</h3>
+                <table class="prony-table arrhenius-table" id="arrhenius-table">
+                  <thead>
+                    <tr>
+                      <th>f [Hz]</th>
+                      <th>T<sub>g</sub> [°C]</th>
+                      <th>1000/T<sub>g</sub> [K<sup>-1</sup>]</th>
+                      <th>ln(f)</th>
+                      <th>tan &delta;<sub>max</sub></th>
+                    </tr>
+                  </thead>
+                  <tbody id="arrhenius-tbody">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+                <p class="arrhenius-note" id="arrhenius-note">
+                  Steigung m = &minus;E<sub>a</sub> / R &rArr; E<sub>a,fit</sub> = &minus;m · 8,3145 kJ/mol. Tipp: Aktiviere unter <em>Erweitert</em> Messrauschen (z. B. 2 %), um den Vorteil von 5 Frequenzen gegenüber 2 Frequenzen direkt zu sehen.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab Panel 3: Figure 3 (Time-Domain Master Curve) -->
+        <section class="chart-card tab-panel" id="panel-fig3" role="tabpanel" aria-labelledby="tab-fig3" hidden>
+          <div class="card-header">
+            <div>
+              <h2>Abbildung 3: Masterkurve (Zeitdomäne)</h2>
+              <p class="card-subtitle" id="sub-fig3">Relaxationsmodul E(t) über reduzierter Zeit t/a<sub>T</sub> bei T<sub>ref</sub> = 23 °C</p>
+            </div>
+            <div class="card-toolbar">
+              <a class="doc-pill" href="docs.html#ch6-prony" target="_blank" rel="noopener noreferrer" title="Kapitel 6: Generalized Maxwell &amp; E(t) im neuen Tab öffnen">Theorie: E(t) &#8599;</a>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-csv-fig3">CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-png-fig3">PNG</button>
+            </div>
+          </div>
+          <div class="fig3-compare-bar">
+            <label class="compare-check">
+              <input type="checkbox" id="chk-ea-compare" />
+              <span>E<sub>a</sub>-Vergleich [kJ/mol]:</span>
+            </label>
+            <input type="text" id="inp-ea-compare" class="compare-input" value="120, 350" placeholder="z. B. 120, 350" title="Kommagetrennte Aktivierungsenergien in kJ/mol für Live-Vergleichskurven" />
+            <div class="compare-actions">
+              <button type="button" class="btn btn-xs" id="btn-pin-fig3" title="Aktuelle E(t)-Kurve im Diagramm fixieren, um beliebige Parameter zu vergleichen">+ Kurve merken</button>
+              <button type="button" class="btn btn-xs btn-hidden" id="btn-clear-pins" title="Alle gemerkten Vergleichskurven entfernen">Leeren</button>
+            </div>
+          </div>
+          <div id="plot-master-time" class="plot-container plot-tab-sub"></div>
+        </section>
+
+        <!-- Tab Panel 4: Prony Series Table -->
+        <section class="table-card tab-panel" id="panel-prony" role="tabpanel" aria-labelledby="tab-prony" hidden>
+          <div class="card-header">
+            <div>
+              <h2>Prony-Parameter (Generalized Maxwell-Modell)</h2>
+              <p class="card-subtitle" id="sub-prony">
+                E(t) = E<sub>&infin;</sub> + &sum; E<sub>i</sub> · exp(&minus;t / &tau;<sub>i</sub>) &nbsp;|&nbsp; g<sub>i</sub> = E<sub>i</sub> / E<sub>0</sub>
+              </p>
+            </div>
+            <div class="card-toolbar">
+              <a class="doc-pill" href="docs.html#ch6-prony" target="_blank" rel="noopener noreferrer" title="Kapitel 6: Prony-Reihe, Abaqus-Normierung &amp; NNLS im neuen Tab öffnen">Theorie: Prony &amp; NNLS &#8599;</a>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-copy-tsv" title="Tabelle als Tab-getrennte Werte für Excel kopieren">Excel kopieren</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-copy-abaqus" title="Prony-Reihe im Abaqus-Format (*VISCOELASTIC, TIME=PRONY) kopieren">Abaqus kopieren</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-csv-prony">CSV herunterladen</button>
+            </div>
+          </div>
+
+          <div class="prony-meta-bar" id="prony-meta-bar">
+            <!-- Filled dynamically -->
+          </div>
+
+          <div class="table-wrapper">
+            <table class="prony-table" id="prony-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Relaxationszeit &tau;<sub>i</sub> [s]</th>
+                  <th>Teilmodul E<sub>i</sub> [MPa]</th>
+                  <th>Normiertes Gewicht g<sub>i</sub> [-]</th>
+                  <th class="col-bar">Spektraler Anteil</th>
+                </tr>
+              </thead>
+              <tbody id="prony-tbody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab Panel 5: Figure 4 (1D Stress-Strain Curve from Prony Series) -->
+        <section class="chart-card tab-panel" id="panel-fig4" role="tabpanel" aria-labelledby="tab-fig4" hidden>
+          <div class="card-header">
+            <div>
+              <h2>Abbildung 4: 1D Spannungs-Dehnungs-Kurve (0 – 3 %)</h2>
+              <p class="card-subtitle" id="sub-fig4">Linear-viskoelastische Antwort aus den Prony-Parametern bei T<sub>ref</sub> = 23 °C</p>
+            </div>
+            <div class="card-toolbar">
+              <a class="doc-pill" href="docs.html#ch6-stress-strain" target="_blank" rel="noopener noreferrer" title="Kapitel 6.4: 1D Spannungs-Dehnungs-Kurve aus Prony-Parametern (neuer Tab)">Theorie: &sigma;(&epsilon;) &#8599;</a>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-csv-fig4">CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-png-fig4">PNG</button>
+            </div>
+          </div>
+          <div class="fig4-controls-bar">
+            <label class="strain-rate-label" for="inp-strain-rate">Dehnrate &epsilon;&#775;:</label>
+            <input type="number" id="inp-strain-rate" class="compare-input strain-rate-input" value="0.01" min="0.000001" max="1000000" step="any" title="Konstante Dehnrate zur Berechnung der Spannungs-Dehnungs-Kurve aus den Prony-Parametern" />
+            <select id="sel-strain-rate-unit" class="strain-rate-select" aria-label="Einheit der Dehnrate" title="Einheit der Dehnrate umschalten">
+              <option value="per_s" selected>1/s</option>
+              <option value="pct_per_s">%/s</option>
+              <option value="pct_per_min">%/min</option>
+            </select>
+            <div class="strain-rate-slider-wrap" title="Logarithmische Feineinstellung der Dehnrate (10⁻⁶ bis 10² 1/s)">
+              <span class="slider-bound">10<sup>-6</sup></span>
+              <input type="range" id="rng-log-strain-rate" min="-6" max="2" step="0.05" value="-2" aria-label="Dehnrate logarithmischer Slider (1/s)" />
+              <span class="slider-bound">10<sup>2</sup> s<sup>-1</sup></span>
+            </div>
+            <div class="compare-actions">
+              <button type="button" class="btn btn-xs" id="btn-pin-fig4" title="Aktuelle Spannungs-Dehnungs-Kurve im Diagramm fixieren, um verschiedene Dehnraten oder Parameter zu vergleichen">+ Kurve merken</button>
+              <button type="button" class="btn btn-xs btn-hidden" id="btn-clear-pins-fig4" title="Alle gemerkten Spannungs-Dehnungs-Kurven entfernen">Leeren</button>
+            </div>
+          </div>
+          <div id="plot-stress-strain" class="plot-container plot-tab-sub"></div>
+        </section>
+      </section>
+
+      <!-- Compact KPI Summary Strip below the active figure -->
+      <section class="kpi-strip kpi-strip-compact" aria-label="Modell-Kennwerte">
+        <div class="kpi-item">
+          <span class="kpi-label">tan &delta;<sub>max</sub> (1 Hz) <a class="doc-inline" href="docs.html#ch1-dmta" target="_blank" rel="noopener noreferrer" title="Kapitel 1: tan δ Grundlagen (neuer Tab)">?</a></span>
+          <strong class="kpi-value" id="kpi-tan-peak">–</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">T<sub>g</sub> / FWHM (1 Hz) <a class="doc-inline" href="docs.html#ch5-calibration" target="_blank" rel="noopener noreferrer" title="Kapitel 5: Tg &amp; FWHM Kalibrierung (neuer Tab)">?</a></span>
+          <strong class="kpi-value" id="kpi-tg-fwhm">–</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">E<sub>0</sub> / E<sub>&infin;</sub> (Prony) <a class="doc-inline" href="docs.html#ch6-prony" target="_blank" rel="noopener noreferrer" title="Kapitel 6: Prony-Moduli &amp; Notation (neuer Tab)">?</a></span>
+          <strong class="kpi-value" id="kpi-moduli">–</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">HN-Parameter (&alpha; / &beta;) <a class="doc-inline" href="docs.html#ch3-hn" target="_blank" rel="noopener noreferrer" title="Kapitel 3: Havriliak-Negami-Modell (neuer Tab)">?</a></span>
+          <strong class="kpi-value" id="kpi-hn">–</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Prony-Fit (RMS / R²) <a class="doc-inline" href="docs.html#ch6-prony" target="_blank" rel="noopener noreferrer" title="Kapitel 6.3: NNLS Prony-Fit (neuer Tab)">?</a></span>
+          <strong class="kpi-value" id="kpi-fit">–</strong>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

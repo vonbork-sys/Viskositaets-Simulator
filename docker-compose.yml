@@ -1,0 +1,7 @@
+services:
+  dmta-generator:
+    build: .
+    container_name: dmta-generator
+    restart: unless-stopped
+    ports:
+      - "8080:80"

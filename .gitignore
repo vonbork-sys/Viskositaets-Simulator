@@ -1,0 +1,15 @@
+# Interne Agenten- & Projekt-Konfiguration (nicht für öffentliches Deployment)
+.agents/
+GEMINI.md
+
+# Office- & System-Temporärdateien
+~$*.docx
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Python / lokale Hilfsdateien
+__pycache__/
+*.pyc
+*.log
+*.tmp

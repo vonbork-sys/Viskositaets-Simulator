@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Materials Science &amp; Viscoelasticity Documentation – Viskoelastizitäts-Simulator (2K-PU)</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <script>
+    try {
+      if (localStorage.getItem('dmta-theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="css/docs.css" />
+</head>
+<body>
+  <header class="docs-header">
+    <div class="docs-brand">
+      <div class="brand-badge" aria-hidden="true">E*</div>
+      <div>
+        <h1>Materials Science &amp; Linear Viscoelasticity Documentation</h1>
+        <p>Student Guide to All Physical Theories, Formulas &amp; Algorithms in the Viskoelastizitäts-Simulator (2K-PU)</p>
+      </div>
+    </div>
+    <div class="docs-header-actions">
+      <button type="button" id="btn-theme-toggle" class="btn btn-outline" aria-pressed="false" title="Toggle Light / Dark Mode">
+        <span id="theme-icon" aria-hidden="true">&#9790;</span>
+        <span id="theme-label">Dark Mode</span>
+      </button>
+      <a class="btn btn-outline" href="DMTA_Generator_Materials_Science_Documentation.docx" download>
+        Download Word (.docx)
+      </a>
+      <a class="btn btn-primary" href="index.html">
+        &larr; Open Viskoelastizitäts-Simulator
+      </a>
+    </div>
+  </header>
+
+  <div class="docs-layout">
+    <!-- Sticky Chapter Navigation -->
+    <nav class="docs-nav" aria-label="Documentation Chapters">
+      <p class="docs-nav-title">Chapters</p>
+      <ul>
+        <li><a href="#nomenclature">Nomenclature &amp; Symbols</a></li>
+        <li><a href="#user-inputs-map">User Inputs &rarr; Equations Map</a></li>
+        <li><a href="#ch1-dmta">1. DMTA Fundamentals</a></li>
+        <li><a href="#ch2-2kpu">2. Chalk-Filled 2K-PU Physics</a></li>
+        <li><a href="#ch3-hn">3. Havriliak-Negami Model</a></li>
+        <li><a href="#ch4-arrhenius">4. Arrhenius TTS &amp; Master Curves</a></li>
+        <li><a href="#ch4-arrhenius-plot">4.4 Lab Practice: 5 Frequencies &amp; Arrhenius Plot</a></li>
+        <li><a href="#ch5-calibration">5. Automatic Model Calibration</a></li>
+        <li><a href="#ch6-prony">6. Generalized Maxwell &amp; Prony</a></li>
+        <li><a href="#ch6-stress-strain">6.4 1D Stress–Strain Curve</a></li>
+        <li><a href="#ch7-noise">7. Noise Model &amp; Code Map</a></li>
+        <li><a href="#ch8-references">8. Textbooks &amp; References</a></li>
+      </ul>
+    </nav>
+
+    <main class="docs-content">
+      <!-- Nomenclature -->
+      <section class="chapter-card" id="nomenclature">
+        <p class="chapter-eyebrow">Quick Reference</p>
+        <h2>Nomenclature &amp; Physical Constants</h2>
+        <p>
+          This web reference mirrors the complete English student guide for the <strong>Viskoelastizitäts-Simulator (2K-PU)</strong>.
+          Every symbol, unit, and sign convention used across the theory and in <code>js/viscoelastic.js</code> is summarized below.
+        </p>
+        <div class="table-scroll">
+          <table class="doc-table">
+            <thead>
+              <tr><th>Symbol</th><th>Unit</th><th>Physical Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>E*(ω)</td><td>MPa</td><td>Complex Young's modulus: E*(ω) = E'(ω) + i E''(ω)</td></tr>
+              <tr><td>E'(ω), E'(T)</td><td>MPa</td><td>Storage modulus (elastic, in-phase stiffness)</td></tr>
+              <tr><td>E''(ω), E''(T)</td><td>MPa</td><td>Loss modulus (viscous, out-of-phase energy dissipation)</td></tr>
+              <tr><td>tan δ</td><td>–</td><td>Loss factor / damping ratio: tan δ = E'' / E'</td></tr>
+              <tr><td>δ</td><td>rad or °</td><td>Phase lag angle between applied strain ε(t) and stress σ(t)</td></tr>
+              <tr><td>E(t)</td><td>MPa</td><td>Time-domain stress relaxation modulus</td></tr>
+              <tr><td>E<sub>&infin;</sub> (HN) / E<sub>0</sub> (FEA)</td><td>MPa</td><td>Glassy / instantaneous modulus (high frequency, low T, t &rarr; 0)</td></tr>
+              <tr><td>E<sub>0</sub> (HN) / E<sub>&infin;</sub> (FEA)</td><td>MPa</td><td>Rubbery / equilibrium modulus (low frequency, high T, t &rarr; &infin;)</td></tr>
+              <tr><td>f, ω</td><td>Hz, rad/s</td><td>Test frequency f and angular frequency ω = 2πf</td></tr>
+              <tr><td>T, T<sub>K</sub>, T<sub>ref</sub></td><td>°C, K</td><td>Temperature in °C, absolute temperature T<sub>K</sub> = T + 273.15 K, reference T<sub>ref</sub> (23 °C)</td></tr>
+              <tr><td>T<sub>g,max</sub>, FWHM</td><td>°C</td><td>Glass transition peak (tan δ max at 1 Hz) and Full Width at Half Maximum</td></tr>
+              <tr><td>E<sub>a</sub></td><td>kJ/mol</td><td>Apparent activation energy for the Arrhenius shift</td></tr>
+              <tr><td>R</td><td>J/(mol·K)</td><td>Universal gas constant: R = 8.314462618 J/(mol·K)</td></tr>
+              <tr><td>a<sub>T</sub>(T)</td><td>–</td><td>Horizontal time-temperature shift factor relative to T<sub>ref</sub></td></tr>
+              <tr><td>f<sub>red</sub>, t<sub>red</sub></td><td>Hz, s</td><td>Reduced frequency f·a<sub>T</sub>(T) and reduced time t/a<sub>T</sub>(T)</td></tr>
+              <tr><td>α, β, τ<sub>0</sub></td><td>–, –, s</td><td>Havriliak-Negami broadness (0 &lt; α &le; 1), asymmetry (0 &lt; β &le; 1), characteristic time</td></tr>
+              <tr><td>τ<sub>i</sub>, E<sub>i</sub>, g<sub>i</sub></td><td>s, MPa, –</td><td>i-th Prony relaxation time (up to 10<sup>10</sup> s), partial modulus, normalized weight g<sub>i</sub> = E<sub>i</sub> / E<sub>0,inst</sub></td></tr>
+              <tr><td>ε, ε&#775;, σ(ε)</td><td>– (%), s<sup>&minus;1</sup>, MPa</td><td>Uniaxial engineering strain (0–3 %), constant strain rate, and viscoelastic tensile stress at T<sub>ref</sub></td></tr>
+              <tr><td>E<sub>tan</sub>, E<sub>sec</sub></td><td>MPa</td><td>Instantaneous tangent modulus dσ/dε = E(ε/ε&#775;) and secant modulus σ(ε)/ε</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- User Inputs -> Equations Traceability Map -->
+      <section class="chapter-card" id="user-inputs-map">
+        <p class="chapter-eyebrow">Parameter Traceability</p>
+        <h2>Where Every User Input Appears in the Equations</h2>
+        <p>
+          Every input box and slider in the Viskoelastizitäts-Simulator (2K-PU) GUI feeds directly into specific physical equations.
+          Use this table to trace exactly where each user input enters the mathematics and how it changes Figures 1–3 and the Prony table:
+        </p>
+        <div class="table-scroll">
+          <table class="doc-table">
+            <thead>
+              <tr><th>GUI User Input</th><th>Symbol</th><th>Exact Equations</th><th>Direct Physical &amp; Visual Effect</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>T<sub>Anfang</sub> (kalt) [°C]</td><td>T<sub>1</sub></td><td>Eq. (4.2), (5.3)</td><td>Left boundary of Fig. 1; defines cold high-frequency limit f<sub>red,max</sub> = f<sub>max</sub>·a<sub>T</sub>(T<sub>1</sub>) in Fig. 2 &amp; shortest time t<sub>min</sub> in Fig. 3.</td></tr>
+              <tr><td>E'<sub>Anfang</sub> [MPa]</td><td>E'<sub>1</sub></td><td>Eq. (3.1), (3.4), (5.3)</td><td>Enforces E'(T<sub>1</sub>, 1 Hz) = E'<sub>1</sub>; sets glassy plateau height in Figs. 1–3 and instantaneous modulus E<sub>0</sub> in Prony table.</td></tr>
+              <tr><td>T<sub>Ende</sub> (warm) [°C]</td><td>T<sub>2</sub></td><td>Eq. (4.2), (5.3)</td><td>Right boundary of Fig. 1; defines warm low-frequency limit f<sub>red,min</sub> = f<sub>min</sub>·a<sub>T</sub>(T<sub>2</sub>) in Fig. 2 &amp; long-time span in Fig. 3.</td></tr>
+              <tr><td>E'<sub>Ende</sub> [MPa]</td><td>E'<sub>2</sub></td><td>Eq. (3.1), (3.4), (5.3), (6.1)</td><td>Enforces E'(T<sub>2</sub>, 1 Hz) = E'<sub>2</sub>; sets rubbery plateau in Figs. 1–3 and equilibrium spring E<sub>&infin;</sub> in Prony table.</td></tr>
+              <tr><td>T<sub>g,max</sub> [°C]</td><td>T<sub>g,max</sub></td><td>Eq. (4.3), (5.1), (5.2)</td><td>Fixes tan δ peak temperature at 1 Hz in Fig. 1; analytically locks characteristic relaxation time ln(τ<sub>0</sub>) in Eq. (5.1).</td></tr>
+              <tr><td>T<sub>g,Breite</sub> (FWHM) [°C]</td><td>FWHM</td><td>Eq. (3.2)–(3.4), (5.2)</td><td>Calibrates HN broadness exponent α via bisection in Eq. (5.2): wider FWHM &rArr; smaller α, flatter E' drop, lower tan δ<sub>max</sub>.</td></tr>
+              <tr><td>Aktivierungsenergie E<sub>a</sub> [kJ/mol]</td><td>E<sub>a</sub></td><td>Eq. (4.2), (4.3), (5.2)</td><td>Controls Arrhenius shift a<sub>T</sub>(T): higher E<sub>a</sub> produces smaller ΔT<sub>g</sub> between 1–50 Hz in Fig. 1, but stretches Figs. 2 &amp; 3 over more decades!</td></tr>
+              <tr><td>Referenztemperatur T<sub>ref</sub> [°C]</td><td>T<sub>ref</sub></td><td>Eq. (4.1), (4.2), (5.1)</td><td>Leaves Fig. 1 unchanged; shifts Figs. 2 &amp; 3 horizontally and scales all Prony times τ<sub>i</sub> by a<sub>T</sub>(T<sub>ref,new</sub>)/a<sub>T</sub>(T<sub>ref,old</sub>).</td></tr>
+              <tr><td>Frequenzen f<sub>1</sub>…f<sub>6</sub> [Hz]</td><td>f, ω = 2πf</td><td>Eq. (1.1), (4.1), (4.3), (4.4)</td><td>Plots up to 6 shifted sweeps in Fig. 1; collapse onto one Master Curve in Fig. 2 and drive the Arrhenius-Plot regression (E<sub>a,fit</sub>).</td></tr>
+              <tr><td>Asymmetrie β (Erweitert)</td><td>β</td><td>Eq. (3.1), (3.3), (3.4)</td><td>Controls skewness of the HN α-relaxation (0.45–0.65 typical for chalk-filled 2K-PU).</td></tr>
+              <tr><td>Nebendämpfung (Erweitert)</td><td>ΔE<sub>β</sub>, ΔE<sub>slow</sub></td><td>Eq. (3.5)</td><td>Scales causal glassy β-relaxation and rubbery filler-interphase damping (1.0 = realistic 2K-PU, 0 = pure single-mode HN).</td></tr>
+              <tr><td>Prony-Paare N &amp; τ<sub>max</sub></td><td>N, τ<sub>N</sub></td><td>Eq. (6.1)–(6.6)</td><td>Sets number of Maxwell branches and longest relaxation time (default N = 24, τ<sub>max</sub> = 10<sup>10</sup> s) in Fig. 3, Prony table &amp; Fig. 4.</td></tr>
+              <tr><td>Dehnrate ε&#775; (Abb. 4)</td><td>ε&#775; [1/s, %/s, %/min]</td><td>Eq. (6.5), (6.6)</td><td>Drives constant-rate Boltzmann integral for 0–3 % 1D stress–strain curve σ(ε) at T<sub>ref</sub>: higher ε&#775; yields stiffer glassy response.</td></tr>
+              <tr><td>Messrauschen σ<sub>n</sub> [%]</td><td>σ<sub>n</sub></td><td>Eq. (7.1)</td><td>Adds reproducible Box-Muller Gaussian scatter to E' and E'' in Fig. 1 while keeping tan δ = E''/E'.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Chapter 1 -->
+      <section class="chapter-card" id="ch1-dmta">
+        <p class="chapter-eyebrow">Chapter 1</p>
+        <h2>Fundamentals of Dynamic Mechanical Thermal Analysis (DMTA)</h2>
+
+        <h3>1.1 Elastic vs. Viscous vs. Viscoelastic Response</h3>
+        <p>
+          Polymers such as polyurethanes are neither purely elastic solids nor purely viscous liquids—they are
+          <strong>viscoelastic</strong>. Their mechanical stiffness depends strongly on both temperature and loading
+          frequency. Dynamic Mechanical Thermal Analysis (DMTA / DMA) applies a small sinusoidal strain while sweeping
+          temperature (and/or frequency) and measures the resulting sinusoidal stress:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>ε</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>ε</mi><mn>0</mn></msub><mi>sin</mi><mo>(</mo><mi>ω</mi><mi>t</mi><mo>)</mo>
+              <mo>,</mo><mspace width="1.5em"/>
+              <mi>σ</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>σ</mi><mn>0</mn></msub><mi>sin</mi><mo>(</mo><mi>ω</mi><mi>t</mi><mo>+</mo><mi>δ</mi><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(1.1)</span>
+        </div>
+
+        <ul>
+          <li><strong>Ideal Elastic Solid (Hooke's Law, δ = 0°):</strong> Stress and strain peak simultaneously; all deformation work is stored elastically and fully recovered (like an ideal steel spring).</li>
+          <li><strong>Ideal Viscous Liquid (Newton's Law, δ = 90°):</strong> Stress is proportional to strain rate dε/dt = ε<sub>0</sub>ω cos(ωt); all mechanical work is dissipated as heat.</li>
+          <li><strong>Viscoelastic Polymer (0° &lt; δ &lt; 90°):</strong> Stress leads strain by phase angle δ; part of the work is stored elastically and part is converted into heat by internal friction between moving polymer chains.</li>
+        </ul>
+
+        <h3>1.2 Derivation of Storage Modulus E', Loss Modulus E'', and tan δ</h3>
+        <p>
+          Expanding sin(ωt + δ) = sin(ωt)cos(δ) + cos(ωt)sin(δ) decomposes the stress into an in-phase (elastic) and
+          an out-of-phase (viscous) component:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>σ</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>ε</mi><mn>0</mn></msub>
+              <mo>(</mo>
+              <msup><mi>E</mi><mo>′</mo></msup><mi>sin</mi><mo>(</mo><mi>ω</mi><mi>t</mi><mo>)</mo>
+              <mo>+</mo>
+              <msup><mi>E</mi><mo>″</mo></msup><mi>cos</mi><mo>(</mo><mi>ω</mi><mi>t</mi><mo>)</mo>
+              <mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(1.2)</span>
+        </div>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msup><mi>E</mi><mo>′</mo></msup><mo>=</mo>
+              <mfrac><msub><mi>σ</mi><mn>0</mn></msub><msub><mi>ε</mi><mn>0</mn></msub></mfrac><mi>cos</mi><mi>δ</mi>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msup><mi>E</mi><mo>″</mo></msup><mo>=</mo>
+              <mfrac><msub><mi>σ</mi><mn>0</mn></msub><msub><mi>ε</mi><mn>0</mn></msub></mfrac><mi>sin</mi><mi>δ</mi>
+              <mo>,</mo><mspace width="1.3em"/>
+              <mi>tan</mi><mi>δ</mi><mo>=</mo>
+              <mfrac><msup><mi>E</mi><mo>″</mo></msup><msup><mi>E</mi><mo>′</mo></msup></mfrac>
+            </math>
+          </div>
+          <span class="eq-num">(1.3)</span>
+        </div>
+
+        <p>In complex exponential notation, both moduli combine into the complex modulus E*(ω):</p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msup><mi>E</mi><mo>*</mo></msup><mo>(</mo><mi>ω</mi><mo>)</mo><mo>=</mo>
+              <mfrac><mrow><msup><mi>σ</mi><mo>*</mo></msup><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><msup><mi>ε</mi><mo>*</mo></msup><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac>
+              <mo>=</mo>
+              <msup><mi>E</mi><mo>′</mo></msup><mo>(</mo><mi>ω</mi><mo>)</mo>
+              <mo>+</mo><mi>i</mi>
+              <msup><mi>E</mi><mo>″</mo></msup><mo>(</mo><mi>ω</mi><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(1.4)</span>
+        </div>
+
+        <figure class="doc-figure">
+          <img src="assets/figs/fig1_dmta_fundamentals.png" alt="Viscoelastic sinusoidal response and complex modulus vector diagram" />
+          <figcaption>Figure 1: (a) Sinusoidal strain input and phase-shifted stress response; (b) Complex modulus vector diagram showing E', E'', E*, and damping angle δ.</figcaption>
+        </figure>
+
+        <div class="callout callout-tip">
+          <p class="callout-title">Student Intuition: What Do E', E'', and tan δ Physically Measure?</p>
+          <p><strong>Storage Modulus E' [MPa]:</strong> Dynamic stiffness—proportional to maximum elastic energy stored per oscillation cycle.</p>
+          <p><strong>Loss Modulus E'' [MPa]:</strong> Internal molecular friction—proportional to heat energy dissipated per cycle (W<sub>diss</sub> = π E'' ε<sub>0</sub>²).</p>
+          <p><strong>Loss Factor tan δ [-]:</strong> Dimensionless damping efficiency. High tan δ indicates strong vibration absorption (inside T<sub>g</sub>); low tan δ indicates mostly elastic behavior.</p>
+        </div>
+
+        <div class="callout callout-example">
+          <p class="callout-title">Worked Example 1: Computing E', E'', tan δ &amp; Dissipated Heat from a DMTA Signal</p>
+          <p><strong>Given:</strong> A 2K-PU sample near T<sub>g</sub> is strained with ε<sub>0</sub> = 0.005 (0.5%) at 1 Hz. The instrument records stress amplitude σ<sub>0</sub> = 8.5 MPa leading strain by δ = 28.5°.</p>
+          <p><strong>Step 1 – Complex modulus magnitude:</strong> |E*| = σ<sub>0</sub> / ε<sub>0</sub> = 8.5 / 0.005 = <strong>1,700.0 MPa</strong>.</p>
+          <p><strong>Step 2 – Storage &amp; loss moduli (Eq. 1.3):</strong> E' = 1700·cos(28.5°) = <strong>1,494.0 MPa</strong>; &nbsp; E'' = 1700·sin(28.5°) = <strong>811.2 MPa</strong>.</p>
+          <p><strong>Step 3 – Loss factor &amp; heat per cycle:</strong> tan δ = 811.2 / 1494.0 = <strong>0.5430</strong>; &nbsp; W<sub>diss</sub> = π·(811.2 MPa)·(0.005)² = <strong>63.71 kJ/m³</strong> converted into heat every cycle.</p>
+        </div>
+      </section>
+
+      <!-- Chapter 2 -->
+      <section class="chapter-card" id="ch2-2kpu">
+        <p class="chapter-eyebrow">Chapter 2</p>
+        <h2>Polymer Physics of Chalk-Filled 2K Polyurethane Systems</h2>
+
+        <h3>2.1 Network Structure &amp; The Glass Transition (T<sub>g</sub>)</h3>
+        <p>
+          Two-component polyurethanes (2K-PU) react a polyol (–OH) with a polyisocyanate (–NCO) into a covalently
+          crosslinked 3D network containing flexible soft polyol segments and stiff, hydrogen-bonded urethane hard
+          domains. Across a DMTA temperature sweep, the material transitions through three physical states:
+        </p>
+        <ul>
+          <li><strong>Glassy State (T &ll; T<sub>g</sub>):</strong> Thermal energy k<sub>B</sub>T is too low for cooperative chain rotation. Only localized bond vibrations occur, yielding a stiff glassy plateau E'<sub>Anfang</sub> (typically 2,400–4,800 MPa for chalk-filled 2K-PU).</li>
+          <li><strong>Glass Transition Region (T &approx; T<sub>g</sub>):</strong> Free volume expands enough for cooperative motions of 10–50 backbone atoms (α-relaxation). E' drops by 1.5–2.5 decades while internal friction produces prominent peaks in E'' and tan δ (here T<sub>g,max</sub> is defined as the tan δ peak at 1 Hz).</li>
+          <li><strong>Rubbery Plateau (T &gg; T<sub>g</sub>):</strong> Covalent crosslinks prevent viscous melt flow, stabilizing E' at a flat rubbery plateau E'<sub>Ende</sub>.</li>
+        </ul>
+
+        <h3>2.2 Influence of Chalk (CaCO<sub>3</sub>) Mineral Filler</h3>
+        <p>
+          Adding 20–60 wt.% rigid calcium carbonate (CaCO<sub>3</sub>, modulus &approx; 70 GPa) transforms the DMTA signature of a 2K-PU matrix:
+        </p>
+        <ul>
+          <li><strong>Hydrodynamic Reinforcement:</strong> Rigid particles concentrate deformation in the remaining polymer matrix (Einstein / Guth-Smallwood effect), raising glassy E' and dramatically elevating the rubbery plateau E'<sub>Ende</sub> (20–150 MPa vs. &lt;15 MPa unfilled).</li>
+          <li><strong>Interphase Immobilization:</strong> Chains near CaCO<sub>3</sub> surfaces experience constrained mobility, creating a broader and slightly asymmetric distribution of relaxation times (FWHM typically 30–55 °C).</li>
+          <li><strong>Volumetric Damping Dilution:</strong> Because rigid chalk does not undergo a glass transition, replacing polymer volume fraction φ with CaCO<sub>3</sub> lowers the tan δ peak height to ~0.30–0.70 (vs. 0.80–1.50 unfilled).</li>
+        </ul>
+
+        <div class="table-scroll">
+          <table class="doc-table">
+            <thead>
+              <tr><th>Built-in 2K-PU Preset</th><th class="num-col">E'<sub>Anfang</sub> [MPa]</th><th class="num-col">E'<sub>Ende</sub> [MPa]</th><th class="num-col">T<sub>g</sub> (1 Hz) [°C]</th><th class="num-col">FWHM [°C]</th><th class="num-col">E<sub>a</sub> [kJ/mol]</th><th class="num-col">β [-]</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Standard Chalk-Filled</td><td class="num-col">3,200</td><td class="num-col">45</td><td class="num-col">20</td><td class="num-col">35</td><td class="num-col">220</td><td class="num-col">0.55</td></tr>
+              <tr><td>Soft-Elastic (Med. Chalk)</td><td class="num-col">2,400</td><td class="num-col">22</td><td class="num-col">-10</td><td class="num-col">42</td><td class="num-col">185</td><td class="num-col">0.52</td></tr>
+              <tr><td>High-Filled Structural</td><td class="num-col">4,600</td><td class="num-col">140</td><td class="num-col">55</td><td class="num-col">48</td><td class="num-col">260</td><td class="num-col">0.60</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-example">
+          <p class="callout-title">Worked Example 2: Chalk (CaCO<sub>3</sub>) Reinforcement of the Rubbery Plateau (Guth-Smallwood)</p>
+          <p><strong>Given:</strong> An unfilled 2K-PU matrix has rubbery modulus E<sub>matrix</sub> = 12 MPa. Adding ~45 wt.% chalk corresponds to a rigid filler volume fraction φ = 0.30.</p>
+          <p><strong>Calculation:</strong> E<sub>filled</sub> &approx; E<sub>matrix</sub>·(1 + 2.5φ + 14.1φ²) = 12·(1 + 0.75 + 1.269) = 12 × 3.019 = <strong>36.2 MPa</strong> (a 3&times; jump in rubbery stiffness, matching the 22–45 MPa range of our presets, while the active polymer fraction drops to 1 &minus; φ = 70%, explaining why tan δ<sub>max</sub> drops proportionally).</p>
+        </div>
+      </section>
+
+      <!-- Chapter 3 -->
+      <section class="chapter-card" id="ch3-hn">
+        <p class="chapter-eyebrow">Chapter 3</p>
+        <h2>Linear Viscoelasticity &amp; The Havriliak-Negami (HN) Model</h2>
+
+        <h3>3.1 Causality &amp; Kramers-Kronig Consistency</h3>
+        <p>
+          Sketching E'(T) and E''(T) with independent curves violates physical causality: in any real viscoelastic
+          material, the <strong>Kramers-Kronig integral relations</strong> couple E''(ω) tightly to the frequency slope
+          of E'(ω). To guarantee that Figures 1, 2, 3 and the Prony table are 100% mathematically consistent, our
+          generator derives the entire response from a single causal complex modulus: the mechanical
+          <strong>Havriliak-Negami (HN) model</strong>.
+        </p>
+
+        <h3>3.2 Mechanical Havriliak-Negami Equation</h3>
+        <p>
+          Generalizing Debye (α = 1, β = 1), Cole-Cole (0 &lt; α &lt; 1, β = 1), and Cole-Davidson (α = 1, 0 &lt; β &lt; 1),
+          the HN model captures both broadness (α) and high-frequency / low-temperature skewness (β):
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msup><mi>E</mi><mo>*</mo></msup><mo>(</mo><mi>ω</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>E</mi><mo>∞</mo></msub><mo>−</mo>
+              <mfrac>
+                <mrow><msub><mi>E</mi><mo>∞</mo></msub><mo>−</mo><msub><mi>E</mi><mn>0</mn></msub></mrow>
+                <msup>
+                  <mrow><mo>[</mo><mn>1</mn><mo>+</mo><msup><mrow><mo>(</mo><mi>i</mi><mi>ω</mi><msub><mi>τ</mi><mn>0</mn></msub><mo>)</mo></mrow><mi>α</mi></msup><mo>]</mo></mrow>
+                  <mi>β</mi>
+                </msup>
+              </mfrac>
+            </math>
+          </div>
+          <span class="eq-num">(3.1)</span>
+        </div>
+
+        <h3>3.3 Exact Decomposition into E' and E''</h3>
+        <p>
+          Using the overflow-safe log-frequency variable u = ln(ωτ<sub>0</sub>) and writing i<sup>α</sup> = cos(απ/2) + i sin(απ/2):
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>u</mi><mo>=</mo><mi>ln</mi><mo>(</mo><mi>ω</mi><msub><mi>τ</mi><mn>0</mn></msub><mo>)</mo><mo>,</mo><mspace width="1em"/>
+              <mi>r</mi><mo>=</mo><msup><mi>e</mi><mrow><mi>α</mi><mi>u</mi></mrow></msup><mo>,</mo><mspace width="1em"/>
+              <mi>x</mi><mo>=</mo><mn>1</mn><mo>+</mo><mi>r</mi><mi>cos</mi><mo>(</mo><mfrac><mrow><mi>α</mi><mi>π</mi></mrow><mn>2</mn></mfrac><mo>)</mo><mo>,</mo><mspace width="1em"/>
+              <mi>y</mi><mo>=</mo><mi>r</mi><mi>sin</mi><mo>(</mo><mfrac><mrow><mi>α</mi><mi>π</mi></mrow><mn>2</mn></mfrac><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(3.2)</span>
+        </div>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mo>|</mo><mi>z</mi><mo>|</mo><mo>=</mo><msqrt><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></msqrt>
+              <mo>,</mo><mspace width="1.2em"/>
+              <mi>φ</mi><mo>=</mo><mi>atan2</mi><mo>(</mo><mi>y</mi><mo>,</mo><mi>x</mi><mo>)</mo>
+              <mo>,</mo><mspace width="1.2em"/>
+              <mi>m</mi><mo>=</mo><msup><mrow><mo>|</mo><mi>z</mi><mo>|</mo></mrow><mrow><mo>−</mo><mi>β</mi></mrow></msup>
+            </math>
+          </div>
+          <span class="eq-num">(3.3)</span>
+        </div>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msup><mi>E</mi><mo>′</mo></msup><mo>(</mo><mi>u</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>E</mi><mn>0</mn></msub><mo>+</mo>
+              <mo>(</mo><msub><mi>E</mi><mo>∞</mo></msub><mo>−</mo><msub><mi>E</mi><mn>0</mn></msub><mo>)</mo>
+              <mo>[</mo><mn>1</mn><mo>−</mo><mi>m</mi><mi>cos</mi><mo>(</mo><mi>β</mi><mi>φ</mi><mo>)</mo><mo>]</mo>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msup><mi>E</mi><mo>″</mo></msup><mo>(</mo><mi>u</mi><mo>)</mo><mo>=</mo>
+              <mo>(</mo><msub><mi>E</mi><mo>∞</mo></msub><mo>−</mo><msub><mi>E</mi><mn>0</mn></msub><mo>)</mo>
+              <mi>m</mi><mi>sin</mi><mo>(</mo><mi>β</mi><mi>φ</mi><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(3.4)</span>
+        </div>
+
+        <figure class="doc-figure">
+          <img src="assets/figs/fig2_hn_parameters.png" alt="Effect of Havriliak-Negami alpha and beta shape parameters" />
+          <figcaption>Figure 2: Effect of Havriliak-Negami parameters: (a) decreasing α broadens the transition and lowers tan δ<sub>max</sub>; (b) decreasing β skews the high-frequency (low-temperature) wing.</figcaption>
+        </figure>
+
+        <h3>3.4 Multi-Mode Causal Extension for Realistic 2K-PU Loss Modulus E''</h3>
+        <p>
+          A pure single-mode HN equation causes E'' to drop unphysically toward zero (&lt;1 MPa) in both the cold glassy
+          state and the warm rubbery plateau. Real chalk-filled 2K polyurethanes exhibit two additional weak, broad
+          relaxations: a sub-T<sub>g</sub> glassy <strong>β-relaxation</strong> (local urethane &amp; –CH<sub>2</sub>– motions)
+          and a slow <strong>rubbery / CaCO<sub>3</sub>-interphase mode</strong>. Superposing two causal Cole-Cole modes
+          (special case β = 1 of HN) onto the main HN α-transition preserves exact Kramers-Kronig causality, exact
+          Arrhenius TTS collapse, and realistic E'' levels across the entire temperature window:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msup><mi>E</mi><mo>*</mo></msup><mo>(</mo><mi>u</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>E</mi><mi>eq</mi></msub><mo>+</mo>
+              <mi>Δ</mi><msub><mi>E</mi><mi>α</mi></msub><msub><mi>W</mi><mi>HN</mi></msub><mo>(</mo><mi>u</mi><mo>;</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo>)</mo><mo>+</mo>
+              <mi>Δ</mi><msub><mi>E</mi><mi>β</mi></msub><msub><mi>W</mi><mi>CC</mi></msub><mo>(</mo><mi>u</mi><mo>−</mo><mi>Δ</mi><msub><mi>u</mi><mi>β</mi></msub><mo>;</mo><msub><mi>α</mi><mi>β</mi></msub><mo>)</mo><mo>+</mo>
+              <mi>Δ</mi><msub><mi>E</mi><mi>slow</mi></msub><msub><mi>W</mi><mi>CC</mi></msub><mo>(</mo><mi>u</mi><mo>−</mo><mi>Δ</mi><msub><mi>u</mi><mi>slow</mi></msub><mo>;</mo><msub><mi>α</mi><mi>slow</mi></msub><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(3.5)</span>
+        </div>
+        <p>
+          Users can scale these secondary relaxations in the <em>Erweitert</em> panel via <strong>Nebendämpfung</strong>
+          (<code>1.0</code> = realistic chalk-filled 2K-PU; <code>0</code> = pure single-mode HN).
+        </p>
+
+        <div class="callout callout-example">
+          <p class="callout-title">Worked Example 3: Evaluating the Havriliak-Negami Equations by Hand at u = 0 (ωτ<sub>0</sub> = 1)</p>
+          <p><strong>Given:</strong> E<sub>0</sub> = 45 MPa, E<sub>&infin;</sub> = 3,200 MPa (ΔE = 3,155 MPa), α = 0.43, β = 0.55 at u = 0 (so r = e<sup>0</sup> = 1).</p>
+          <p><strong>Step 1 – Complex base z (Eq. 3.2):</strong> απ/2 = 0.6754 rad (38.7°) &rArr; x = 1 + cos(38.7°) = <strong>1.7804</strong>, &nbsp; y = sin(38.7°) = <strong>0.6252</strong>.</p>
+          <p><strong>Step 2 – Polar form (Eq. 3.3):</strong> |z| = &radic;(1.7804² + 0.6252²) = <strong>1.8870</strong>; &nbsp; φ = atan2(0.6252, 1.7804) = <strong>0.3377 rad (19.35°)</strong>; &nbsp; m = 1.8870<sup>&minus;0.55</sup> = <strong>0.7052</strong>.</p>
+          <p><strong>Step 3 – Moduli (Eq. 3.4):</strong> βφ = 0.1857 rad &rArr; E' = 45 + 3155·[1 &minus; 0.7052·cos(0.1857)] = <strong>1,013.3 MPa</strong>; &nbsp; E'' = 3155·0.7052·sin(0.1857) = <strong>410.9 MPa</strong>; &nbsp; tan δ = 410.9 / 1013.3 = <strong>0.4055</strong>.</p>
+        </div>
+      </section>
+
+      <!-- Chapter 4 -->
+      <section class="chapter-card" id="ch4-arrhenius">
+        <p class="chapter-eyebrow">Chapter 4</p>
+        <h2>Time-Temperature Superposition (TTS) &amp; The Arrhenius Shift</h2>
+
+        <h3>4.1 Time-Temperature Equivalence &amp; Master Curves</h3>
+        <p>
+          In thermorheologically simple polymers, raising temperature accelerates all relaxation modes by a single
+          horizontal shift factor a<sub>T</sub>(T). Cooling acts like testing at higher frequency (or shorter time);
+          heating acts like testing at lower frequency (or longer time). All multi-frequency sweeps collapse onto one
+          Master Curve at T<sub>ref</sub> (default 23 °C):
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msub><mi>f</mi><mi>red</mi></msub><mo>=</mo><mi>f</mi><mo>·</mo><msub><mi>a</mi><mi>T</mi></msub><mo>(</mo><mi>T</mi><mo>)</mo>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msub><mi>ω</mi><mi>red</mi></msub><mo>=</mo><mn>2</mn><mi>π</mi><mi>f</mi><mo>·</mo><msub><mi>a</mi><mi>T</mi></msub><mo>(</mo><mi>T</mi><mo>)</mo>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msub><mi>t</mi><mi>red</mi></msub><mo>=</mo><mfrac><mi>t</mi><mrow><msub><mi>a</mi><mi>T</mi></msub><mo>(</mo><mi>T</mi><mo>)</mo></mrow></mfrac>
+            </math>
+          </div>
+          <span class="eq-num">(4.1)</span>
+        </div>
+
+        <h3>4.2 The Arrhenius Shift Law</h3>
+        <p>
+          Controlled by the apparent activation energy E<sub>a</sub> [kJ/mol] and universal gas constant R = 8.314462618 J/(mol·K):
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>ln</mi><msub><mi>a</mi><mi>T</mi></msub><mo>(</mo><mi>T</mi><mo>)</mo><mo>=</mo>
+              <mfrac><mrow><msub><mi>E</mi><mi>a</mi></msub><mo>·</mo><mn>1000</mn></mrow><mi>R</mi></mfrac>
+              <mo>(</mo>
+              <mfrac><mn>1</mn><msub><mi>T</mi><mi>K</mi></msub></mfrac><mo>−</mo>
+              <mfrac><mn>1</mn><msub><mi>T</mi><mrow><mi>ref,K</mi></mrow></msub></mfrac>
+              <mo>)</mo>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msub><mi>T</mi><mi>K</mi></msub><mo>=</mo><mi>T</mi><mo>[°C]</mo><mo>+</mo><mn>273.15</mn>
+            </math>
+          </div>
+          <span class="eq-num">(4.2)</span>
+        </div>
+
+        <h3>4.3 Frequency Shift of T<sub>g</sub></h3>
+        <p>
+          Because the tan δ peak occurs at constant f·a<sub>T</sub>(T<sub>g</sub>), increasing test frequency from f<sub>1</sub>
+          to f<sub>2</sub> shifts T<sub>g</sub> to higher temperatures according to:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mfrac><mn>1</mn><msub><mi>T</mi><mrow><mi>g2,K</mi></mrow></msub></mfrac><mo>=</mo>
+              <mfrac><mn>1</mn><msub><mi>T</mi><mrow><mi>g1,K</mi></mrow></msub></mfrac><mo>−</mo>
+              <mfrac><mi>R</mi><mrow><msub><mi>E</mi><mi>a</mi></msub><mo>·</mo><mn>1000</mn></mrow></mfrac>
+              <mi>ln</mi><mo>(</mo><mfrac><msub><mi>f</mi><mn>2</mn></msub><msub><mi>f</mi><mn>1</mn></msub></mfrac><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(4.3)</span>
+        </div>
+
+        <div class="callout callout-example">
+          <p class="callout-title">Worked Example 4: Arrhenius Shift Factor a<sub>T</sub>(T) &amp; Frequency Shift of T<sub>g</sub> (Standard 2K-PU)</p>
+          <p><strong>User Inputs:</strong> E<sub>a</sub> = 220 kJ/mol, T<sub>ref</sub> = 23 °C (296.15 K), T<sub>g,max</sub> = 20.0 °C (293.15 K) at f<sub>1</sub> = 1 Hz.</p>
+          <p><strong>Part A – Computing a<sub>T</sub> at cold (&minus;40 °C) and warm (+80 °C) temperatures (Eq. 4.2):</strong></p>
+          <p>&bull; Cold (T = &minus;40 °C = 233.15 K): ln a<sub>T</sub> = (220,000 / 8.31446)·(1/233.15 &minus; 1/296.15) = +24.14 &rArr; <strong>a<sub>T</sub> = 3.06&times;10<sup>10</sup></strong> (1 Hz behaves like 30.6 GHz at 23 °C!).<br/>
+          &bull; Warm (T = +80 °C = 353.15 K): ln a<sub>T</sub> = (220,000 / 8.31446)·(1/353.15 &minus; 1/296.15) = &minus;14.42 &rArr; <strong>a<sub>T</sub> = 5.46&times;10<sup>&minus;7</sup></strong> (1 Hz behaves like 0.55 &mu;Hz, or ~2.9&times;10<sup>5</sup> s in time!).</p>
+          <p><strong>Part B – Shifting T<sub>g</sub> from 1 Hz to 50 Hz (Eq. 4.3):</strong><br/>
+          1/T<sub>g2,K</sub> = 1/293.15 &minus; (8.31446 / 220,000)·ln(50) = 0.0034112 &minus; 0.0001478 = 0.0032634 K<sup>&minus;1</sup> &rArr; <strong>T<sub>g2</sub> = 33.28 °C</strong> (+13.3 °C shift, or ~7.8 °C/decade).</p>
+        </div>
+
+        <div class="callout callout-tip">
+          <p class="callout-title">Student Note: Arrhenius vs. WLF</p>
+          <p>While the WLF equation models free-volume kinetics cleanly above T<sub>g</sub>, it diverges unphysically deep in the glassy state (T &rarr; T<sub>&infin;</sub>). Because DMTA sweeps span from &minus;60 °C to +120 °C, Arrhenius provides a globally smooth, single-parameter shift law across the entire temperature window.</p>
+        </div>
+
+        <figure class="doc-figure">
+          <img src="assets/figs/fig3_arrhenius_tts.png" alt="Multi-frequency DMTA sweep and Arrhenius TTS Master Curve collapse" />
+          <figcaption>Figure 3: (a) Multi-frequency DMTA sweep (1, 10, 50 Hz) illustrating the +13.3 °C shift of T<sub>g</sub>; (b) Arrhenius collapse onto the Frequency-Domain Master Curve at T<sub>ref</sub> = 23 °C.</figcaption>
+        </figure>
+
+        <h3 id="ch4-arrhenius-plot">4.4 Laboratory Practice: Why Measure 5 Frequencies? (Arrhenius Plot &amp; E<sub>a</sub> Back-Calculation)</h3>
+        <p>
+          A common misconception in DMTA testing is that measuring 5 frequencies (e.g., 1, 2, 5, 10, 50 Hz) during a temperature
+          sweep is primarily needed to generate enough data points along the Master Curve. In fact, a single temperature sweep
+          from &minus;60 °C to +120 °C at E<sub>a</sub> = 220 kJ/mol already spans <strong>24.7 decades</strong> of reduced frequency,
+          whereas 1–50 Hz spans only <strong>1.7 decades</strong> (so the shifted frequency curves overlap over ~93 % of the axis).
+          The real reason engineers measure 5 frequencies is that from a single frequency alone the <strong>shift factor a<sub>T</sub>(T)
+          (and therefore E<sub>a</sub>) is unknown</strong>!
+        </p>
+        <p>
+          By extracting the tan δ peak temperature T<sub>g,K</sub>(f<sub>i</sub>) at each test frequency and rearranging Eq. (4.3)
+          into linear Arrhenius form, plotting ln(f) versus 1000 / T<sub>g,K</sub> yields a straight line whose OLS slope m directly
+          recovers E<sub>a</sub>:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>ln</mi><mrow><mo>(</mo><mi>f</mi><mo>)</mo></mrow><mo>=</mo>
+              <mi>c</mi><mo>−</mo>
+              <mfrac><msub><mi>E</mi><mi>a</mi></msub><mi>R</mi></mfrac>
+              <mrow><mo>(</mo><mfrac><mn>1000</mn><mrow><msub><mi>T</mi><mrow><mi>g,K</mi></mrow></msub><mrow><mo>(</mo><mi>f</mi><mo>)</mo></mrow></mrow></mfrac><mo>)</mo></mrow>
+              <mspace width="1.4em"/><mo>⇒</mo><mspace width="1.4em"/>
+              <msub><mi>E</mi><mrow><mi>a,fit</mi></mrow></msub><mspace width="0.2em"/><mrow><mo>[</mo><mi>kJ/mol</mi><mo>]</mo></mrow>
+              <mo>=</mo><mo>−</mo><msub><mi>m</mi><mi>OLS</mi></msub><mo>·</mo><mi>R</mi>
+            </math>
+          </div>
+          <span class="eq-num">(4.4)</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="doc-table">
+            <thead>
+              <tr><th>DMTA Protocol</th><th>How Data Are Collected</th><th>Role of the 5 Frequencies</th><th>Overlap in Master Curve (Fig. 2)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Isofrequent Temperature Sweep (this app)</td>
+                <td>Continuous ramp (e.g. &minus;60 to +120 °C) multiplexing 1–50 Hz</td>
+                <td>Determines E<sub>a</sub> &amp; a<sub>T</sub>(T) robustly from 5 tan δ peaks via Eq. (4.4)</td>
+                <td>Each sweep already spans ~25 decades; 1–50 Hz overlap by ~93 % (shifted by 1.7 decades)</td>
+              </tr>
+              <tr>
+                <td>Isothermal Frequency Sweeps (stepped T)</td>
+                <td>Discrete temperature plateaus (e.g. every 10 °C), sweeping 1–50 Hz at each T</td>
+                <td>Needed both to measure shift factors by horizontal overlap and to bridge adjacent T steps</td>
+                <td>Short 1.7-decade segments placed side-by-side with small edge overlap</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-tip">
+          <p class="callout-title">Lab Insight: Why 5 Frequencies Beat 2 Frequencies Under Measurement Noise</p>
+          <p>
+            In the <strong>Arrhenius-Plot (E<sub>a</sub>)</strong> sub-view of Figure 2, try enabling <em>Messrauschen</em> (e.g., 2 %)
+            in the <em>Erweitert</em> panel and switching between 2 frequencies and <strong>5 Labor</strong> (1, 2, 5, 10, 50 Hz).
+            Because random scatter shifts individual tan δ peaks by &plusmn;0.5–1.5 °C, a 2-point slope can easily misestimate
+            E<sub>a</sub> by 15–30 %, whereas OLS regression over 5 well-spaced frequencies averages out peak-picking jitter and
+            exposes outliers immediately via R².
+          </p>
+        </div>
+
+        <div class="callout callout-example">
+          <p class="callout-title">Worked Example 4b: Extracting E<sub>a</sub> from 5 Lab Frequencies (Standard 2K-PU)</p>
+          <p><strong>Measured tan δ peaks (E<sub>a</sub> = 220 kJ/mol, T<sub>g,1Hz</sub> = 20.00 °C):</strong><br/>
+          &bull; 1 Hz: T<sub>g</sub> = 20.00 °C &rArr; 1000/T<sub>g,K</sub> = 3.4112 K<sup>&minus;1</sup>, ln(f) = 0.000<br/>
+          &bull; 2 Hz: T<sub>g</sub> = 22.27 °C &rArr; 1000/T<sub>g,K</sub> = 3.3850 K<sup>&minus;1</sup>, ln(f) = 0.693<br/>
+          &bull; 5 Hz: T<sub>g</sub> = 25.32 °C &rArr; 1000/T<sub>g,K</sub> = 3.3504 K<sup>&minus;1</sup>, ln(f) = 1.609<br/>
+          &bull; 10 Hz: T<sub>g</sub> = 27.67 °C &rArr; 1000/T<sub>g,K</sub> = 3.3242 K<sup>&minus;1</sup>, ln(f) = 2.303<br/>
+          &bull; 50 Hz: T<sub>g</sub> = 33.28 °C &rArr; 1000/T<sub>g,K</sub> = 3.2634 K<sup>&minus;1</sup>, ln(f) = 3.912</p>
+          <p><strong>OLS Regression (Eq. 4.4):</strong> Slope m<sub>OLS</sub> = <strong>&minus;26.460 K</strong> (R² = 1.00000) &rArr;
+          E<sub>a,fit</sub> = &minus;(&minus;26.460) &times; 8.31446 = <strong>220.00 kJ/mol</strong> (0.00 % deviation).</p>
+        </div>
+      </section>
+
+      <!-- Chapter 5 -->
+      <section class="chapter-card" id="ch5-calibration">
+        <p class="chapter-eyebrow">Chapter 5</p>
+        <h2>Automatic Calibration from Lab Inputs to Model Parameters</h2>
+        <p>
+          Instead of forcing users to guess abstract HN parameters (α, τ<sub>0</sub>, E<sub>0</sub>, E<sub>&infin;</sub>),
+          <code>calibrateHNModel()</code> in <code>js/viscoelastic.js</code> solves the inverse calibration in &lt;1 ms:
+        </p>
+
+        <h3>Step 1: Peak Location via Golden-Section Search</h3>
+        <p>
+          55 iterations of Golden-Section Search locate u<sub>peak</sub> = argmax tan δ(u). Fixing this peak at
+          T<sub>g,max</sub> and f = 1 Hz determines ln(τ<sub>0</sub>) analytically:
+        </p>
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>ln</mi><msub><mi>τ</mi><mn>0</mn></msub><mo>=</mo>
+              <msub><mi>u</mi><mi>peak</mi></msub><mo>−</mo>
+              <mi>ln</mi><mo>(</mo><mn>2</mn><mi>π</mi><mo>·</mo><mn>1</mn><mspace width="0.25em"/><mi>Hz</mi><mo>)</mo><mo>−</mo>
+              <mi>ln</mi><msub><mi>a</mi><mi>T</mi></msub><mo>(</mo><msub><mi>T</mi><mrow><mi>g,max</mi></mrow></msub><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(5.1)</span>
+        </div>
+        <p>
+          Because ln a<sub>T</sub>(T) &minus; ln a<sub>T</sub>(T<sub>g,max</sub>) cancels 1/T<sub>ref,K</sub>, changing T<sub>ref</sub>
+          never modifies Figure 1—it exclusively shifts the Master Curves (Figures 2 &amp; 3) and Prony times τ<sub>i</sub>.
+        </p>
+
+        <h3>Step 2: FWHM Width Matching via Inverse Arrhenius &amp; Bisection</h3>
+        <p>
+          Two bisection searches find u<sub>left</sub> and u<sub>right</sub> at half maximum (0.5 · tan δ<sub>max</sub>)
+          and map them back to temperatures via inverse Arrhenius; 32 bisection iterations on α &isin; [0.06, 1.0] match
+          the user's T<sub>g,Breite</sub> (FWHM) exactly:
+        </p>
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mfrac><mn>1</mn><msub><mi>T</mi><mi>K</mi></msub></mfrac><mo>=</mo>
+              <mfrac><mn>1</mn><msub><mi>T</mi><mrow><mi>g,max,K</mi></mrow></msub></mfrac><mo>+</mo>
+              <mfrac><mi>R</mi><mrow><msub><mi>E</mi><mi>a</mi></msub><mo>·</mo><mn>1000</mn></mrow></mfrac>
+              <mo>(</mo><mi>u</mi><mo>−</mo><msub><mi>u</mi><mi>peak</mi></msub><mo>)</mo>
+              <mo>,</mo><mspace width="1.2em"/>
+              <mi>FWHM</mi><mo>(</mo><mi>α</mi><mo>)</mo><mo>=</mo>
+              <msub><mi>T</mi><mi>high</mi></msub><mo>−</mo><msub><mi>T</mi><mi>low</mi></msub>
+            </math>
+          </div>
+          <span class="eq-num">(5.2)</span>
+        </div>
+
+        <h3>Step 3: Exact Boundary Matching for E'<sub>Anfang</sub> &amp; E'<sub>Ende</sub></h3>
+        <p>
+          Using normalized relaxation fractions w<sub>1</sub> = w<sub>re</sub>(u(T<sub>Anfang</sub>)) and
+          w<sub>2</sub> = w<sub>re</sub>(u(T<sub>Ende</sub>)) at 1 Hz, 4 outer fixed-point iterations converge endpoints
+          to 0.000% deviation:
+        </p>
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>Δ</mi><mi>E</mi><mo>=</mo>
+              <mfrac><mrow><msubsup><mi>E</mi><mi>Anfang</mi><mo>′</mo></msubsup><mo>−</mo><msubsup><mi>E</mi><mi>Ende</mi><mo>′</mo></msubsup></mrow><mrow><msub><mi>w</mi><mn>1</mn></msub><mo>−</mo><msub><mi>w</mi><mn>2</mn></msub></mrow></mfrac>
+              <mo>,</mo><mspace width="1.1em"/>
+              <msub><mi>E</mi><mn>0</mn></msub><mo>=</mo><msubsup><mi>E</mi><mi>Ende</mi><mo>′</mo></msubsup><mo>−</mo><mi>Δ</mi><mi>E</mi><mo>·</mo><msub><mi>w</mi><mn>2</mn></msub>
+              <mo>,</mo><mspace width="1.1em"/>
+              <msub><mi>E</mi><mo>∞</mo></msub><mo>=</mo><msub><mi>E</mi><mn>0</mn></msub><mo>+</mo><mi>Δ</mi><mi>E</mi>
+            </math>
+          </div>
+          <span class="eq-num">(5.3)</span>
+        </div>
+
+        <div class="callout callout-example">
+          <p class="callout-title">Worked Example 5: Tracing User Inputs (T<sub>g,Breite</sub> &amp; E<sub>a</sub>) into Log-Frequency Width &amp; α</p>
+          <p><strong>User Inputs:</strong> T<sub>g,max</sub> = 20 °C, T<sub>g,Breite</sub> (FWHM) = 35 °C (half-max roughly at T<sub>low</sub> &approx; +2.5 °C = 275.65 K and T<sub>high</sub> &approx; +37.5 °C = 310.65 K), E<sub>a</sub> = 220 kJ/mol.</p>
+          <p><strong>Calculation (Eq. 5.2):</strong> The 35 °C peak width spans Δu<sub>FWHM</sub> = (220,000 / 8.31446)·(1/275.65 &minus; 1/310.65) = <strong>10.82 natural-log units</strong> (= <strong>4.70 decades</strong> of frequency or time!). Bisection immediately solves α = <strong>0.430</strong> so the HN tan δ peak has exact width 4.70 decades. If you double E<sub>a</sub> to 440 kJ/mol at the same 35 °C FWHM, Δu<sub>FWHM</sub> doubles to 9.4 decades, forcing a smaller α &approx; 0.22 and stretching Figure 3 over twice as many decades of time!</p>
+        </div>
+      </section>
+
+      <!-- Chapter 6 -->
+      <section class="chapter-card" id="ch6-prony">
+        <p class="chapter-eyebrow">Chapter 6</p>
+        <h2>The Generalized Maxwell Model, Prony Series &amp; NNLS</h2>
+
+        <h3>6.1 Mechanical Spring-Dashpot Model &amp; Time-Domain E(t)</h3>
+        <p>
+          FEA solvers (Abaqus, ANSYS, LS-DYNA) represent viscoelasticity in the time domain using the
+          <strong>Generalized Maxwell (Wiechert) Model</strong>: an equilibrium spring E<sub>&infin;</sub> in parallel
+          with N Maxwell branches (spring E<sub>i</sub> + dashpot η<sub>i</sub> in series, relaxation time τ<sub>i</sub> = η<sub>i</sub>/E<sub>i</sub>).
+        </p>
+
+        <figure class="doc-figure">
+          <img src="assets/figs/fig4_generalized_maxwell.png" alt="Generalized Maxwell Wiechert spring-dashpot schematic" />
+          <figcaption>Figure 4: Mechanical schematic of the Generalized Maxwell (Wiechert) model with equilibrium spring E<sub>&infin;</sub> and N Maxwell branches.</figcaption>
+        </figure>
+
+        <p>Under a step strain at t = 0, summing branch stresses gives the <strong>Prony Series</strong> plotted in Figure 3:</p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>E</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><msub><mi>E</mi><mo>∞</mo></msub><mo>+</mo>
+              <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>
+              <msub><mi>E</mi><mi>i</mi></msub>
+              <mi>exp</mi><mo>(</mo><mo>−</mo><mfrac><mi>t</mi><msub><mi>τ</mi><mi>i</mi></msub></mfrac><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(6.1)</span>
+        </div>
+
+        <h3>6.2 Exact Frequency-Domain Interconversion &amp; FEA Normalization</h3>
+        <p>Fourier transforming Equation (6.1) gives the exact frequency-domain storage and loss moduli:</p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msup><mi>E</mi><mo>′</mo></msup><mo>(</mo><mi>ω</mi><mo>)</mo><mo>=</mo><msub><mi>E</mi><mo>∞</mo></msub><mo>+</mo>
+              <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>
+              <msub><mi>E</mi><mi>i</mi></msub>
+              <mfrac><msup><mrow><mo>(</mo><mi>ω</mi><msub><mi>τ</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup><mrow><mn>1</mn><mo>+</mo><msup><mrow><mo>(</mo><mi>ω</mi><msub><mi>τ</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup></mrow></mfrac>
+              <mo>,</mo><mspace width="1.4em"/>
+              <msup><mi>E</mi><mo>″</mo></msup><mo>(</mo><mi>ω</mi><mo>)</mo><mo>=</mo>
+              <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>
+              <msub><mi>E</mi><mi>i</mi></msub>
+              <mfrac><mrow><mi>ω</mi><msub><mi>τ</mi><mi>i</mi></msub></mrow><mrow><mn>1</mn><mo>+</mo><msup><mrow><mo>(</mo><mi>ω</mi><msub><mi>τ</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup></mrow></mfrac>
+            </math>
+          </div>
+          <span class="eq-num">(6.2)</span>
+        </div>
+
+        <p>For Abaqus (<code>*VISCOELASTIC, TIME=PRONY</code>) and ANSYS, partial moduli are normalized by the instantaneous modulus E<sub>0</sub> = E(t = 0):</p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msub><mi>E</mi><mn>0</mn></msub><mo>=</mo><msub><mi>E</mi><mo>∞</mo></msub><mo>+</mo>
+              <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>E</mi><mi>i</mi></msub>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msub><mi>g</mi><mi>i</mi></msub><mo>=</mo><mfrac><msub><mi>E</mi><mi>i</mi></msub><msub><mi>E</mi><mn>0</mn></msub></mfrac>
+              <mo>,</mo><mspace width="1.3em"/>
+              <msub><mi>g</mi><mo>∞</mo></msub><mo>=</mo><mn>1</mn><mo>−</mo>
+              <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>g</mi><mi>i</mi></msub>
+            </math>
+          </div>
+          <span class="eq-num">(6.3)</span>
+        </div>
+
+        <div class="callout callout-warn">
+          <p class="callout-title">Classic Notation Warning (Read Carefully!)</p>
+          <p><strong>In Frequency-Domain Physics (HN, Chapter 3):</strong> E<sub>0</sub> = E*(ω &rarr; 0) is the soft rubbery modulus and E<sub>&infin;</sub> = E*(ω &rarr; &infin;) is the stiff glassy modulus.</p>
+          <p><strong>In Time-Domain Mechanics &amp; FEA (Prony, Chapter 6 &amp; Table):</strong> E<sub>0</sub> = E(t &rarr; 0) is the stiff instantaneous modulus and E<sub>&infin;</sub> = E(t &rarr; &infin;) is the soft equilibrium rubbery modulus. They are simply reciprocals (ω &rarr; &infin; &hArr; t &rarr; 0).</p>
+        </div>
+
+        <h3>6.3 Smooth Spectral-Density Prony Spectrum (up to 10<sup>10</sup> s) &amp; Joint NNLS</h3>
+        <p>
+          To obey the Second Law of Thermodynamics, every spring weight must satisfy E<sub>i</sub> &ge; 0. Moreover,
+          long-term creep and structural relaxation FEA require Prony terms up to <strong>τ<sub>max</sub> = 10<sup>10</sup> s</strong>
+          (~317 years) without introducing staircase ripples ("Prony waviness") in the steep drop of E(t).
+          <code>fitPronySeries()</code> places N relaxation times (default N = 24) by <strong>spectral-density quantiles</strong>
+          of |d(ln E') / d(log<sub>10</sub> ω)| + c<sub>0</sub> (packing τ<sub>i</sub> tightly at ~0.4–0.65 dec/term across
+          the steep glass transition while reserving smooth coverage out to 10<sup>10</sup> s) and solves jointly for
+          (E<sub>&infin;</sub>, E<sub>1</sub>, …, E<sub>N</sub>) &ge; 0 via <strong>Lawson-Hanson NNLS</strong>:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <munder><mi>min</mi><mrow><msub><mi>E</mi><mo>∞</mo></msub><mo>,</mo><msub><mi>E</mi><mi>i</mi></msub><mo>≥</mo><mn>0</mn></mrow></munder>
+              <mo>[</mo>
+              <munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover>
+              <msup><mrow><mo>(</mo><mfrac><mrow><msubsup><mi>E</mi><mi>k</mi><mo>′</mo></msubsup><mo>−</mo><msubsup><mi>E</mi><mrow><mi>mod,k</mi></mrow><mo>′</mo></msubsup></mrow><msub><mi>w</mi><mrow><mo>′</mo><mo>,</mo><mi>k</mi></mrow></msub></mfrac><mo>)</mo></mrow><mn>2</mn></msup>
+              <mo>+</mo>
+              <msup><mrow><mo>(</mo><mfrac><mrow><msubsup><mi>E</mi><mi>k</mi><mo>″</mo></msubsup><mo>−</mo><msubsup><mi>E</mi><mrow><mi>mod,k</mi></mrow><mo>″</mo></msubsup></mrow><msub><mi>w</mi><mrow><mo>″</mo><mo>,</mo><mi>k</mi></mrow></msub></mfrac><mo>)</mo></mrow><mn>2</mn></msup>
+              <mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup>
+              <munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>2</mn></mrow><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow></munderover>
+              <msup><mrow><mo>(</mo><msub><mi>E</mi><mrow><mi>j</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>−</mo><mn>2</mn><msub><mi>E</mi><mi>j</mi></msub><mo>+</mo><msub><mi>E</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>)</mo></mrow><mn>2</mn></msup>
+              <mo>]</mo>
+            </math>
+          </div>
+          <span class="eq-num">(6.4)</span>
+        </div>
+
+        <div class="callout callout-example">
+          <p class="callout-title">Worked Example 6: Hand-Evaluating a 3-Term Prony Series in Time &amp; Frequency Domains</p>
+          <p><strong>Given:</strong> E<sub>&infin;</sub> = 45 MPa and 3 Maxwell branches: (τ<sub>1</sub> = 0.01 s, E<sub>1</sub> = 1,800 MPa), (τ<sub>2</sub> = 0.5 s, E<sub>2</sub> = 1,000 MPa), (τ<sub>3</sub> = 100 s, E<sub>3</sub> = 355 MPa).</p>
+          <p><strong>Step 1 – Instantaneous modulus &amp; Abaqus weights (Eq. 6.3):</strong> E<sub>0</sub> = 45 + 1800 + 1000 + 355 = <strong>3,200 MPa</strong>; &nbsp; g<sub>1</sub> = 0.5625, g<sub>2</sub> = 0.3125, g<sub>3</sub> = 0.1109, g<sub>&infin;</sub> = 0.0141 (sum = 1.0000).</p>
+          <p><strong>Step 2 – Time-domain E(t) at t = 1.0 s (Eq. 6.1):</strong><br/>
+          E(1 s) = 45 + 1800·e<sup>&minus;100</sup> + 1000·e<sup>&minus;2</sup> + 355·e<sup>&minus;0.01</sup> = 45 + 0 + 135.34 + 351.47 = <strong>531.8 MPa</strong> (branch 1 fully relaxed, branch 2 partially relaxed, branch 3 still nearly unrelaxed!).</p>
+          <p><strong>Step 3 – Frequency-domain E', E'' at ω = 1 rad/s (Eq. 6.2):</strong><br/>
+          E'(1) = 45 + 1800·(0.0001/1.0001) + 1000·(0.25/1.25) + 355·(10000/10001) = <strong>600.1 MPa</strong>;<br/>
+          E''(1) = 1800·(0.01/1.0001) + 1000·(0.5/1.25) + 355·(100/10001) = <strong>421.6 MPa</strong> &rArr; tan δ = <strong>0.702</strong>.</p>
+        </div>
+
+        <figure class="doc-figure">
+          <img src="assets/figs/fig5_prony_and_time.png" alt="Time-domain relaxation modulus E(t) and discrete Prony spectrum" />
+          <figcaption>Figure 5: (a) Time-domain relaxation modulus E(t) from the Prony series with discrete relaxation times τ<sub>i</sub>; (b) Smooth discrete Prony relaxation spectrum g<sub>i</sub>.</figcaption>
+        </figure>
+
+        <h3 id="ch6-stress-strain">6.4 1D Constant-Strain-Rate Stress–Strain Curve σ(ε) from Prony Parameters (Figure 4)</h3>
+        <p>
+          In the rightmost tab (<strong>Abbildung 4</strong>), the fitted Prony series at T<sub>ref</sub> is used directly to
+          predict the 1D linear-viscoelastic tensile stress–strain response from ε = 0 to 3 % (0.03) under a user-selected
+          constant strain rate ε&#775; &gt; 0 (convertible between <code>1/s</code>, <code>%/s</code> = 10<sup>&minus;2</sup> s<sup>&minus;1</sup>,
+          and <code>%/min</code> = 10<sup>&minus;2</sup>/60 s<sup>&minus;1</sup>). Starting from an unstressed state at t = 0 with
+          ε(t) = ε&#775;·t (so t = ε / ε&#775;), inserting Eq. (6.1) into the <strong>Boltzmann superposition integral</strong> yields
+          an exact closed-form analytical solution:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>σ</mi><mrow><mo>(</mo><mi>ε</mi><mo>)</mo></mrow><mo>=</mo>
+              <msubsup><mo>∫</mo><mn>0</mn><mrow><mi>ε</mi><mo>/</mo><mover><mi>ε</mi><mo>˙</mo></mover></mrow></msubsup>
+              <mi>E</mi><mrow><mo>(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo>)</mo></mrow><mover><mi>ε</mi><mo>˙</mo></mover><mspace width="0.18em"/><mi>d</mi><mi>s</mi>
+              <mo>=</mo><msub><mi>E</mi><mo>∞</mo></msub><mi>ε</mi><mo>+</mo>
+              <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>
+              <msub><mi>E</mi><mi>i</mi></msub><mover><mi>ε</mi><mo>˙</mo></mover><msub><mi>τ</mi><mi>i</mi></msub>
+              <mrow><mo>[</mo><mn>1</mn><mo>−</mo><mi>exp</mi><mrow><mo>(</mo><mo>−</mo><mfrac><mi>ε</mi><mrow><mover><mi>ε</mi><mo>˙</mo></mover><msub><mi>τ</mi><mi>i</mi></msub></mrow></mfrac><mo>)</mo></mrow><mo>]</mo></mrow>
+            </math>
+          </div>
+          <span class="eq-num">(6.5)</span>
+        </div>
+
+        <p>
+          Differentiating Eq. (6.5) with respect to ε shows that the instantaneous tangent modulus equals the relaxation modulus
+          at the elapsed loading time t = ε / ε&#775;, while the secant modulus summarizes average stiffness up to 3 % strain:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <msub><mi>E</mi><mi>tan</mi></msub><mrow><mo>(</mo><mi>ε</mi><mo>)</mo></mrow><mo>=</mo>
+              <mfrac><mrow><mi>d</mi><mi>σ</mi></mrow><mrow><mi>d</mi><mi>ε</mi></mrow></mfrac><mo>=</mo>
+              <mi>E</mi><mrow><mo>(</mo><mfrac><mi>ε</mi><mover><mi>ε</mi><mo>˙</mo></mover></mfrac><mo>)</mo></mrow><mo>=</mo>
+              <msub><mi>E</mi><mo>∞</mo></msub><mo>+</mo>
+              <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>
+              <msub><mi>E</mi><mi>i</mi></msub><mi>exp</mi><mrow><mo>(</mo><mo>−</mo><mfrac><mi>ε</mi><mrow><mover><mi>ε</mi><mo>˙</mo></mover><msub><mi>τ</mi><mi>i</mi></msub></mrow></mfrac><mo>)</mo></mrow>
+              <mo>,</mo><mspace width="1.2em"/>
+              <msub><mi>E</mi><mi>sec</mi></msub><mrow><mo>(</mo><mi>ε</mi><mo>)</mo></mrow><mo>=</mo>
+              <mfrac><mrow><mi>σ</mi><mrow><mo>(</mo><mi>ε</mi><mo>)</mo></mrow></mrow><mi>ε</mi></mfrac>
+            </math>
+          </div>
+          <span class="eq-num">(6.6)</span>
+        </div>
+
+        <div class="callout callout-tip">
+          <p class="callout-title">Physical Limits &amp; Numerical Stability</p>
+          <p>
+            At very fast rates (ε / (ε&#775;·τ<sub>i</sub>) &ll; 1), 1 &minus; e<sup>&minus;x</sup> &approx; x, so σ(ε) &rarr; E<sub>0</sub>·ε (stiff glassy response).
+            At very slow rates (ε / (ε&#775;·τ<sub>i</sub>) &gg; 1), Maxwell branches relax during loading and σ(ε) &rarr; E<sub>&infin;</sub>·ε (soft rubbery response).
+            In <code>evalPronyStressStrain()</code>, small arguments x &lt; 10<sup>&minus;7</sup> use the exact Taylor expansion
+            ε(1 &minus; x/2 + x²/6) and moderate arguments use <code>-Math.expm1(-x)</code> to prevent floating-point cancellation even for τ<sub>i</sub> = 10<sup>10</sup> s.
+          </p>
+        </div>
+
+        <div class="callout callout-example">
+          <p class="callout-title">Worked Example 6b: Strain-Rate Effect on σ(3 %) Using the 3-Term Prony Series</p>
+          <p><strong>Given:</strong> Same 3-term Prony series from Worked Example 6: E<sub>&infin;</sub> = 45 MPa, (τ<sub>1</sub> = 0.01 s, E<sub>1</sub> = 1,800 MPa), (τ<sub>2</sub> = 0.5 s, E<sub>2</sub> = 1,000 MPa), (τ<sub>3</sub> = 100 s, E<sub>3</sub> = 355 MPa), evaluated at ε = 3 % = 0.03.</p>
+          <p><strong>Case A – Quasi-static rate ε&#775; = 0.01 s<sup>&minus;1</sup> (= 1 %/s = 60 %/min, t<sub>3%</sub> = 3.0 s):</strong><br/>
+          σ(3 %) = 45·(0.03) + 1800·(0.01)(0.01)(1 &minus; e<sup>&minus;300</sup>) + 1000·(0.01)(0.5)(1 &minus; e<sup>&minus;6</sup>) + 355·(0.01)(100)(1 &minus; e<sup>&minus;0.03</sup>)<br/>
+          = 1.350 + 0.180 + 4.988 + 10.492 = <strong>17.01 MPa</strong> &nbsp;(E<sub>sec,3%</sub> = <strong>567.0 MPa</strong>, E<sub>tan,3%</sub> = 392.0 MPa).</p>
+          <p><strong>Case B – 100&times; faster rate ε&#775; = 1.0 s<sup>&minus;1</sup> (= 100 %/s, t<sub>3%</sub> = 0.03 s):</strong><br/>
+          σ(3 %) = 1.350 + 17.104 + 29.118 + 10.648 = <strong>58.22 MPa</strong> &nbsp;(E<sub>sec,3%</sub> = <strong>1,940.7 MPa</strong>, E<sub>tan,3%</sub> = 1,431.3 MPa) — a <strong>3.42&times; stiffening</strong> purely from viscoelastic rate sensitivity!</p>
+        </div>
+      </section>
+
+      <!-- Chapter 7 -->
+      <section class="chapter-card" id="ch7-noise">
+        <p class="chapter-eyebrow">Chapter 7</p>
+        <h2>Synthetic Measurement Noise &amp; Equation-to-Code Map</h2>
+
+        <h3>7.1 Box-Muller Multiplicative Gaussian Noise</h3>
+        <p>
+          Optional synthetic lab scatter (0–5% in the <em>Erweitert</em> panel) uses a deterministic Mulberry32 PRNG
+          combined with the Box-Muller transform. E'' receives 1.4&times; higher relative scatter to reflect real
+          phase-angle uncertainty, and tan δ<sub>meas</sub> = E''<sub>meas</sub> / E'<sub>meas</sub> remains algebraically consistent:
+        </p>
+
+        <div class="eq-box">
+          <div class="eq-math">
+            <math display="block">
+              <mi>Z</mi><mo>=</mo><msqrt><mo>−</mo><mn>2</mn><mi>ln</mi><msub><mi>U</mi><mn>1</mn></msub></msqrt><mi>cos</mi><mo>(</mo><mn>2</mn><mi>π</mi><msub><mi>U</mi><mn>2</mn></msub><mo>)</mo>
+              <mo>,</mo><mspace width="1.1em"/>
+              <msubsup><mi>E</mi><mi>meas</mi><mo>′</mo></msubsup><mo>=</mo><msup><mi>E</mi><mo>′</mo></msup><mo>(</mo><mn>1</mn><mo>+</mo><msub><mi>σ</mi><mi>n</mi></msub><msub><mi>Z</mi><mn>1</mn></msub><mo>)</mo>
+              <mo>,</mo><mspace width="1.1em"/>
+              <msubsup><mi>E</mi><mi>meas</mi><mo>″</mo></msubsup><mo>=</mo><msup><mi>E</mi><mo>″</mo></msup><mo>(</mo><mn>1</mn><mo>+</mo><mn>1.4</mn><msub><mi>σ</mi><mi>n</mi></msub><msub><mi>Z</mi><mn>2</mn></msub><mo>)</mo>
+            </math>
+          </div>
+          <span class="eq-num">(7.1)</span>
+        </div>
+
+        <h3>7.2 Equation-to-Code Cross-Reference</h3>
+        <div class="table-scroll">
+          <table class="doc-table">
+            <thead>
+              <tr><th>Equation(s)</th><th>Physical Theory</th><th>Function in js/viscoelastic.js</th><th>Web App Output</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Eq. (3.1)–(3.4)</td><td>Havriliak-Negami complex modulus E', E'', tan δ</td><td><code>hnDimensionless()</code>, <code>evalHNByU()</code></td><td>Figures 1 &amp; 2</td></tr>
+              <tr><td>Eq. (4.1)–(4.2)</td><td>Arrhenius shift factor ln a<sub>T</sub>(T) &amp; reduced freq.</td><td><code>lnShiftFactor()</code>, <code>generateDMTA()</code></td><td>Figures 1, 2 &amp; 3</td></tr>
+              <tr><td>Eq. (4.3)–(4.4)</td><td>Frequency shift of T<sub>g</sub> &amp; OLS Arrhenius regression (E<sub>a,fit</sub>)</td><td><code>computeArrheniusRegression()</code></td><td>Figure 2 (Arrhenius-Plot)</td></tr>
+              <tr><td>Eq. (5.1)–(5.3)</td><td>Peak search, FWHM bisection &amp; boundary matching</td><td><code>calibrateHNModel()</code></td><td>KPIs &amp; All Plots</td></tr>
+              <tr><td>Eq. (6.1)</td><td>Time-domain Prony relaxation modulus E(t)</td><td><code>evalPronyTimeByLog10T()</code></td><td>Figure 3</td></tr>
+              <tr><td>Eq. (6.2)–(6.4)</td><td>Frequency Prony interconversion &amp; NNLS (up to 10<sup>10</sup> s)</td><td><code>fitPronySeries()</code>, <code>nnls()</code></td><td>Figure 2 &amp; Prony Table</td></tr>
+              <tr><td>Eq. (6.5)–(6.6)</td><td>1D constant-strain-rate stress–strain σ(ε) &amp; E<sub>tan</sub>(ε)</td><td><code>evalPronyStressStrain()</code></td><td>Figure 4 (0–3 % strain)</td></tr>
+              <tr><td>Eq. (7.1)</td><td>Deterministic Box-Muller Gaussian noise</td><td><code>createGaussianRng()</code></td><td>Figure 1 (optional)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Chapter 8 -->
+      <section class="chapter-card" id="ch8-references">
+        <p class="chapter-eyebrow">Chapter 8</p>
+        <h2>Recommended Textbooks &amp; References</h2>
+        <ul>
+          <li><strong>Ferry, J. D. (1980).</strong> <em>Viscoelastic Properties of Polymers</em> (3rd ed.). John Wiley &amp; Sons. — Classic reference on Time-Temperature Superposition, master curves, and relaxation spectra.</li>
+          <li><strong>Menard, K. P., &amp; Menard, N. R. (2020).</strong> <em>Dynamic Mechanical Analysis: A Practical Introduction</em> (3rd ed.). CRC Press. — Accessible lab-oriented student guide to DMTA interpretation and filler effects.</li>
+          <li><strong>Tschoegl, N. W. (1989).</strong> <em>The Phenomenological Theory of Linear Viscoelastic Behavior</em>. Springer-Verlag. — Rigorous treatment of Kramers-Kronig relations, Generalized Maxwell models, and interconversion.</li>
+          <li><strong>Lakes, R. S. (2009).</strong> <em>Viscoelastic Materials</em>. Cambridge University Press. — Engineering textbook linking damping, spring-dashpot networks, and composite mechanics.</li>
+          <li><strong>Havriliak, S., &amp; Negami, S. (1967).</strong> A complex plane representation of dielectric and mechanical relaxation processes in some polymers. <em>Polymer</em>, 8, 161–210.</li>
+          <li><strong>Lawson, C. L., &amp; Hanson, R. J. (1974).</strong> <em>Solving Least Squares Problems</em>. Prentice-Hall (SIAM Classics, 1995). — Active-set Non-Negative Least Squares (NNLS) algorithm ensuring E<sub>i</sub> &ge; 0.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Highlight active chapter in sidebar on hash change & scroll
+    (function () {
+      const links = Array.from(document.querySelectorAll('.docs-nav a'));
+      const sections = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+      function setActive(id) {
+        links.forEach((a) => {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+        });
+      }
+
+      function syncFromHash(scrollInstant) {
+        const hash = window.location.hash.replace('#', '');
+        if (!hash) return;
+        setActive(hash);
+        if (scrollInstant) {
+          const target = document.getElementById(hash);
+          if (target) {
+            target.scrollIntoView({ behavior: 'instant', block: 'start' });
+          }
+        }
+      }
+
+      window.addEventListener('hashchange', () => syncFromHash(false));
+      // Re-align scroll to target chapter after all figures finish loading
+      window.addEventListener('load', () => syncFromHash(true));
+      syncFromHash(false);
+
+      if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) setActive(entry.target.id);
+            });
+          },
+          { rootMargin: '-15% 0px -70% 0px' }
+        );
+        sections.forEach((s) => obs.observe(s));
+      }
+
+      // Theme toggle synced with main app via localStorage
+      const THEME_KEY = 'dmta-theme';
+      const themeBtn = document.getElementById('btn-theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeLabel = document.getElementById('theme-label');
+
+      function applyDocsTheme(isDark, persist) {
+        if (isDark) {
+          document.documentElement.dataset.theme = 'dark';
+        } else {
+          delete document.documentElement.dataset.theme;
+        }
+        if (themeBtn) {
+          themeBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        }
+        if (themeIcon) themeIcon.innerHTML = isDark ? '&#9728;' : '&#9790;';
+        if (themeLabel) themeLabel.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+          } catch (_) {}
+        }
+      }
+
+      applyDocsTheme(document.documentElement.dataset.theme === 'dark', false);
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          applyDocsTheme(document.documentElement.dataset.theme !== 'dark', true);
+        });
+      }
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === THEME_KEY) {
+          applyDocsTheme(e.newValue === 'dark', false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
